@@ -1,5 +1,7 @@
 {
-  "sumber": "https://… (tautan dataset dari kartu Kasus tim di Workbench)",
-  "berkas": ["data/latih.csv"],
-  "catatan": "Isi pada Sprint 0: versi/tanggal unduh, jumlah baris, dan perubahan (bila ada). Berkas data sendiri tidak di-commit."
+  "sumber": "DSWorkbench kartu Data meja — sesi sesi-20261116-142449 + rekaman web 2 s",
+  "berkas": [
+    "data/sesi-20261116-142449.parquet"
+  ],
+  "catatan": "Unduh 2026-11-28 dari kartu Data meja DSWorkbench. Sesi 16 Nov 2026, 8 partisipan (P01-P08), 6 aktivitas, 96 kondisi (16 per partisipan), pose 33 landmark × 3 koordinat = 99 fitur. Label isyarat dikoreksi: aktivitas terlihat dua kondisi kemudian di dalam blok. PENTING: ganti nama berkas di daftar ini sesuai berkas yang benar-benar diunduh."
 }
