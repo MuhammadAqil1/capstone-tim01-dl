@@ -50,12 +50,14 @@ HIPER = {
     "n_head": 4,         # jumlah attention head (d_model / n_head = 16)
     "n_layer": 2,        # jumlah TransformerEncoderLayer
     "d_ffn": 128,        # dimensi feed-forward network
-    "dropout": 0.2,      # dropout rate
-    "lr": 3e-4,          # learning rate AdamW
+    "dropout": 0.1,      # dropout rate (hasil grid, lihat catatan.md)
+    "lr": 1e-3,          # learning rate AdamW (hasil grid)
     "weight_decay": 1e-3,
     "batch_size": 16,
     "epoch_maks": 50,
     "patience": 10,
+    "pos_enc": True,     # ablation: False = tanpa positional encoding
+    "pool": "cls",       # ablation: "cls" | "mean"
 }
 
 
@@ -158,8 +160,12 @@ class ModelTransformer(nn.Module):
         d_ffn: int,
         jumlah_kelas: int,
         dropout: float,
+        pos_enc: bool = True,
+        pool: str = "cls",
     ) -> None:
         super().__init__()
+        self.use_pos = pos_enc
+        self.pool = pool
         # Proyeksi fitur IMU ke ruang embedding
         self.proyeksi = nn.Linear(input_size, d_model)
         # CLS token yang dapat dipelajari
@@ -192,11 +198,13 @@ class ModelTransformer(nn.Module):
         cls = self.cls_token.expand(x.size(0), -1, -1)
         x = torch.cat([cls, x], dim=1)
         # Positional encoding
-        x = self.pos_enc(x)
+        if self.use_pos:
+            x = self.pos_enc(x)
         # Transformer encoder
         x = self.encoder(x)
-        # Ambil representasi CLS (posisi 0)
-        cls_repr = self.norm(x[:, 0])
+        # CLS (posisi 0) atau mean pooling atas frame
+        rep = x[:, 0] if self.pool == "cls" else x[:, 1:].mean(dim=1)
+        cls_repr = self.norm(rep)
         cls_repr = self.dropout(cls_repr)
         return self.classifier(cls_repr)
 
@@ -252,6 +260,8 @@ def latih_dan_prediksi(
         d_ffn=HIPER["d_ffn"],
         jumlah_kelas=jumlah_kelas,
         dropout=HIPER["dropout"],
+        pos_enc=HIPER["pos_enc"],
+        pool=HIPER["pool"],
     ).to(DEVICE)
 
     # Class weight (menangani ketidakseimbangan)
