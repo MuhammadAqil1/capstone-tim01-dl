@@ -5,91 +5,99 @@
 
 ## 1. Deskripsi Kasus
 
-Penelitian berfokus pada pengenalan aktivitas manusia
-berdasarkan rekaman aktivitas yang dilakukan oleh partisipan.
-
-Eksperimen dirancang menggunakan dua faktor:
-- Partisipan sebagai faktor manual.
-- Aktivitas sebagai faktor isyarat.
-
-Faktor otomatis ditetapkan pada kondisi skip.
+Pengenalan aktivitas manusia di depan meja menggunakan data sensor IMU
+(akselerometer + giroskop) dari meja pintar DSWorkbench. Data berasal dari
+sesi `sesi-20261116-142449` (Eksperimen · tim 1) dengan 8 partisipan dan
+6 kelas aktivitas. Tiap kondisi berdurasi 10 detik dengan 2 ulangan per
+aktivitas per partisipan → total 96 kondisi.
 
 ## 2. Partisipan
 
-Eksperimen melibatkan delapan partisipan:
+Delapan partisipan: P01, P02, P03, P04, P05, P06, P07, P08.
 
-P01, P02, P03, P04, P05, P06, P07, dan P08.
+Urutan blok eksperimen: P03 → P06 → P05 → P04 → P08 → P02 → P07 → P01.
 
-Satu partisipan merupakan satu blok eksperimen.
-Skrip berhenti setiap kali terjadi pergantian partisipan.
+Split per partisipan (seed 2026):
+- Latih: P03, P04, P05, P06, P07, P08 (72 sampel)
+- Validasi: P01 (12 sampel)
+- Uji: P02 (12 sampel)
 
 ## 3. Kelas Aktivitas
 
-Terdapat enam aktivitas yang ditampilkan melalui
-isyarat pada layar selama 10 detik:
+Enam aktivitas ditampilkan melalui isyarat pada layar selama 10 detik:
 
-1. Duduk diam.
-2. Mengetik.
-3. Menulis.
-4. Berdiri.
-5. Berjalan melintas.
-6. Mengambil barang dari kotak.
+1. Duduk diam
+2. Mengetik
+3. Menulis
+4. Berdiri
+5. Berjalan melintas
+6. Mengambil barang dari kotak
 
-## 4. Model yang Dikembangkan
+Tiap kelas memiliki 2 sampel per partisipan → 12 sampel latih per kelas
+(seimbang sempurna).
 
-Implementasi mencakup tiga arsitektur:
+## 4. Praproses Data
 
-- Simple Recurrent Neural Network (RNN).
-- Long Short-Term Memory (LSTM).
-- Gated Recurrent Unit (GRU).
+- Sensor: IMU 6-axis (ax, ay, az, gx, gy, gz)
+- Sampling asli: ~380 Hz
+- Resample ke 10 fps × 10 detik = 100 frame per kondisi
+- Bentuk masukan model: [N, 100, 6]
+- Normalisasi z-score per fitur (mean & std dari data latih)
+- Baris rusak (log ESP32 tercampur) di-skip saat parsing
 
-LSTM digunakan sebagai kandidat model utama,
-sedangkan RNN dan GRU menjadi model pembanding.
+## 5. Arsitektur Model
 
-## 5. Rancangan Arsitektur
+Model utama: **LSTM Bidirectional 2-layer**
 
-Konfigurasi awal:
+| Parameter       | Nilai            |
+|-----------------|------------------|
+| Hidden size     | 64               |
+| Jumlah layer    | 2                |
+| Bidirectional   | True             |
+| Dropout         | 0.3              |
+| Optimizer       | Adam             |
+| Learning rate   | 0.001            |
+| Weight decay    | 1e-4             |
+| Loss            | CrossEntropyLoss (class weighted) |
+| Gradient clip   | max_norm = 1.0   |
+| Batch size      | 16               |
+| Epoch maks      | 40               |
+| Early stopping  | patience = 8     |
 
-| Parameter | Nilai |
-|---|---|
-| Hidden size | 64 |
-| Jumlah layer | 2 |
-| Bidirectional | True |
-| Dropout | 0.3 |
-| Optimizer | Adam |
-| Learning rate | 0.001 |
-| Loss | CrossEntropyLoss |
+## 6. Hasil Eksperimen
 
-Konfigurasi ini masih bersifat awal dan akan disesuaikan
-berdasarkan karakteristik dataset primer.
+### Konfigurasi utama (LSTM Bidirectional)
 
-## 6. Pengujian
+| seed | val_acc  | val_macro_f1 | durasi (s) |
+|------|----------|--------------|------------|
+| 1    | 0.166667 | 0.055556     | 6.7        |
+| 2    | 0.166667 | 0.051282     | ~7         |
+| 3    | 0.166667 | 0.083333     | ~7         |
+| **rata-rata** | **0.166667** | **0.0634 ± 0.0163** | **~7** |
 
-Pengujian awal dilakukan menggunakan data sintetis
-untuk memeriksa implementasi arsitektur.
+### Baseline (MLP, seed 2026)
 
-Pengujian pada dataset primer belum dilakukan karena
-dataset dan spesifikasi format data belum tersedia.
+| val_acc  | val_macro_f1 |
+|----------|--------------|
+| 0.166667 | 0.047619     |
 
-## 7. Evaluasi
+### Analisis
 
-Metrik evaluasi yang direncanakan:
+Performa model saat ini setara dengan tebakan acak (1/6 ≈ 16.67%).
+Hal ini kemungkinan disebabkan oleh:
 
-- Accuracy.
-- Macro-F1.
-- Confusion Matrix.
+1. **Dataset sangat kecil**: hanya 72 sampel latih, 12 validasi
+2. **Variabilitas antar partisipan tinggi**: sinyal IMU tiap orang berbeda
+   signifikan, model sulit generalisasi ke partisipan baru (P01)
+3. **Fitur IMU mentah kurang diskriminatif**: mean per kelas hampir identik
+   (terutama kelas mengetik, menulis, berjalan yang serupa)
+4. **Model terlalu kompleks** untuk data sebanyak ini (LSTM 2-layer bidirectional
+   dengan hidden=64 memiliki >100K parameter vs 72 sampel)
 
-## 8. Pekerjaan Selanjutnya
+## 7. Pekerjaan Selanjutnya
 
-1. Memperoleh dataset primer.
-2. Mengidentifikasi format fitur dan label.
-3. Menentukan panjang sequence.
-4. Menyesuaikan preprocessing.
-5. Melakukan training RNN, LSTM, dan GRU.
-6. Membandingkan hasil eksperimen.
-7. Menjalankan evaluasi sesuai protokol tim.
-
-## 9. Batasan
-
-Belum tersedia hasil eksperimen pada dataset primer.
-Seluruh konfigurasi model masih merupakan rancangan awal.
+1. Ekstraksi fitur statistik (mean, std, FFT) dari jendela waktu
+2. Eksplorasi model lebih sederhana (1-layer, unidirectional, hidden lebih kecil)
+3. Augmentasi data (jitter, scaling, time warping)
+4. Pertimbangkan menggunakan data pose dari webcam (rekaman web 2 s)
+5. Cross-validation leave-one-participant-out untuk evaluasi lebih robust

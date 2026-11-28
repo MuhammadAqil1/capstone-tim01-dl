@@ -14,9 +14,9 @@ baru yang disetujui pembimbing.
 | Ukuran data latih / validasi / uji | (diisi setelah data diunduh dan split dijalankan) |
 | Cara split | Per partisipan: 6 partisipan latih, 1 validasi, 1 uji — `split.indeks` seed 2026 pada indeks partisipan untuk menentukan pembagian |
 | Metrik utama untuk komparasi | macro-F1 |
-| Koreksi label isyarat | Aktivitas terlihat dua kondisi kemudian di dalam blok — label digeser −2 kondisi dalam setiap blok partisipan |
-| Praproses yang sama untuk semua model | Potong tiap kondisi berdasarkan timestamp, buang 1 s awal (delay isyarat), normalisasi statistik data latih, padding/truncate ke panjang sekuens tetap |
-| Jumlah fitur | 99 (33 landmark pose × 3 koordinat) |
+| Koreksi label isyarat | Label di label.csv sudah dikoreksi oleh perekam eksperimen |
+| Praproses yang sama untuk semua model | Potong tiap kondisi berdasarkan t_mulai/t_selesai di label.csv, resample IMU ke 10 fps (100 frame/kondisi), normalisasi statistik data latih |
+| Jumlah fitur | 6 (IMU: ax, ay, az, gx, gy, gz) |
 | Anggaran komputasi per run | ≤ 20 menit CPU laptop |
 | Evaluasi data uji | sekali, oleh Penjaga Data, pada sprint terakhir (`--final`) |
 | `data_hash` saat dibekukan | (diisi setelah baseline dijalankan — dari `results/baseline/metrics.json`) |
