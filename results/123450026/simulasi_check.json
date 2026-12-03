@@ -1,0 +1,15 @@
+{
+  "status": "ok",
+  "mode": "simulasi",
+  "jalur": "tl",
+  "seed": 1,
+  "bentuk_masukan": [
+    72,
+    100,
+    6
+  ],
+  "bentuk_keluaran": [
+    12
+  ],
+  "durasi_detik": 11.61
+}
