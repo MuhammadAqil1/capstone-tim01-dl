@@ -1,7 +1,7 @@
 {
   "metrik": {
-    "val_acc": 0.333333,
-    "val_macro_f1": 0.302778
+    "val_acc": 0.583333,
+    "val_macro_f1": 0.6
   },
   "seed": 3,
   "data_hash": "67c190e262b6dde004d840d262ddcdf9",
@@ -9,5 +9,5 @@
   "model": "trf",
   "n_val": 12,
   "n_test": 0,
-  "durasi_detik": 12.4
+  "durasi_detik": 5.0
 }
