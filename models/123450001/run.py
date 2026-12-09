@@ -58,6 +58,9 @@ HIPER = {
     "patience": 10,
     "pos_enc": True,     # ablation: False = tanpa positional encoding
     "pool": "cls",       # ablation: "cls" | "mean"
+    "patch_size": 5,     # Sprint 2: 5 (temporal patch 0.5 s → 20 token; hasil ablation)
+    "use_deriv_feat": False,  # Sprint 2: True = tambah magnitude + turunan 1 (14 fitur)
+    "aug_std": 0.0,      # Sprint 2: >0 = jitter + scaling saat training
 }
 
 
@@ -71,13 +74,18 @@ def atur_seed(seed: int) -> None:
     torch.use_deterministic_algorithms(True, warn_only=True)
 
 
-def persiapkan_fitur(X: np.ndarray, nama: str) -> np.ndarray:
+def persiapkan_fitur(X: np.ndarray, nama: str, use_deriv: bool = False) -> np.ndarray:
     X = np.asarray(X, dtype=np.float32)
     if X.ndim != 3:
         raise ValueError(
             f"{nama} harus [N, T, F], diterima bentuk {X.shape}"
         )
     X = np.nan_to_num(X, nan=0.0, posinf=0.0, neginf=0.0)
+    if use_deriv:
+        acc_mag = np.linalg.norm(X[:, :, 0:3], axis=2, keepdims=True)
+        gyro_mag = np.linalg.norm(X[:, :, 3:6], axis=2, keepdims=True)
+        diff = np.diff(X, axis=1, prepend=X[:, :1, :])
+        X = np.concatenate([X, acc_mag, gyro_mag, diff], axis=2)
     return X
 
 
@@ -162,12 +170,19 @@ class ModelTransformer(nn.Module):
         dropout: float,
         pos_enc: bool = True,
         pool: str = "cls",
+        patch_size: int = 1,
     ) -> None:
         super().__init__()
         self.use_pos = pos_enc
         self.pool = pool
-        # Proyeksi fitur IMU ke ruang embedding
-        self.proyeksi = nn.Linear(input_size, d_model)
+        self.patch_size = patch_size
+        # Proyeksi fitur IMU ke ruang embedding (frame-wise atau temporal patch)
+        if patch_size > 1:
+            self.proyeksi = nn.Conv1d(
+                input_size, d_model, kernel_size=patch_size, stride=patch_size
+            )
+        else:
+            self.proyeksi = nn.Linear(input_size, d_model)
         # CLS token yang dapat dipelajari
         self.cls_token = nn.Parameter(torch.zeros(1, 1, d_model))
         nn.init.trunc_normal_(self.cls_token, std=0.02)
@@ -192,8 +207,11 @@ class ModelTransformer(nn.Module):
         self.classifier = nn.Linear(d_model, jumlah_kelas)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # x: [B, T, F]  →  proyeksi ke [B, T, d]
-        x = self.proyeksi(x)
+        # x: [B, T, F]  →  proyeksi ke [B, L_token, d]
+        if self.patch_size > 1:
+            x = self.proyeksi(x.transpose(1, 2)).transpose(1, 2)
+        else:
+            x = self.proyeksi(x)
         # Tambah CLS token: [B, T+1, d]
         cls = self.cls_token.expand(x.size(0), -1, -1)
         x = torch.cat([cls, x], dim=1)
@@ -222,9 +240,10 @@ def latih_dan_prediksi(
 
     Xtr, ytr, Xva, yva, Xte, yte = data.muat()
 
-    Xtr = persiapkan_fitur(Xtr, "X_train")
-    Xva = persiapkan_fitur(Xva, "X_val")
-    Xte = persiapkan_fitur(Xte, "X_test") if final and Xte is not None else None
+    use_deriv = HIPER.get("use_deriv_feat", False)
+    Xtr = persiapkan_fitur(Xtr, "X_train", use_deriv=use_deriv)
+    Xva = persiapkan_fitur(Xva, "X_val", use_deriv=use_deriv)
+    Xte = persiapkan_fitur(Xte, "X_test", use_deriv=use_deriv) if final and Xte is not None else None
 
     ytr = np.asarray(ytr, dtype=np.int64).ravel()
     yva = np.asarray(yva, dtype=np.int64).ravel()
@@ -262,6 +281,7 @@ def latih_dan_prediksi(
         dropout=HIPER["dropout"],
         pos_enc=HIPER["pos_enc"],
         pool=HIPER["pool"],
+        patch_size=HIPER.get("patch_size", 1),
     ).to(DEVICE)
 
     # Class weight (menangani ketidakseimbangan)
@@ -287,9 +307,13 @@ def latih_dan_prediksi(
     tanpa_perbaikan = 0
     bobot_terbaik = None
 
+    aug_std = HIPER.get("aug_std", 0.0)
     for epoch in range(HIPER["epoch_maks"]):
         model.train()
         for xb, yb in loader:
+            if aug_std > 0.0:
+                scale = 1.0 + torch.randn(xb.size(0), 1, xb.size(2)) * aug_std
+                xb = xb * scale + torch.randn_like(xb) * aug_std
             optimizer.zero_grad()
             loss = criterion(model(xb), yb)
             loss.backward()

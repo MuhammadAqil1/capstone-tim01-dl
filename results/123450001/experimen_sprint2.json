@@ -1,0 +1,266 @@
+[
+  {
+    "varian": "S1-base (frame-wise, 6 fitur, tanpa aug)",
+    "ubah": {},
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "val_acc": [
+      0.5,
+      0.25,
+      0.333333
+    ],
+    "val_macro_f1": [
+      0.555556,
+      0.162393,
+      0.302778
+    ],
+    "acc_mean": 0.361111,
+    "acc_sd": 0.127294,
+    "f1_mean": 0.340242,
+    "f1_sd": 0.199241,
+    "detik": 38.8
+  },
+  {
+    "varian": "A1: Temporal patch_size=5 (20 token)",
+    "ubah": {
+      "patch_size": 5
+    },
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "val_acc": [
+      0.416667,
+      0.5,
+      0.583333
+    ],
+    "val_macro_f1": [
+      0.372222,
+      0.495238,
+      0.6
+    ],
+    "acc_mean": 0.5,
+    "acc_sd": 0.083333,
+    "f1_mean": 0.489153,
+    "f1_sd": 0.114011,
+    "detik": 14.6
+  },
+  {
+    "varian": "A2: Temporal patch_size=10 (10 token)",
+    "ubah": {
+      "patch_size": 10
+    },
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "val_acc": [
+      0.333333,
+      0.25,
+      0.5
+    ],
+    "val_macro_f1": [
+      0.245238,
+      0.203704,
+      0.423016
+    ],
+    "acc_mean": 0.361111,
+    "acc_sd": 0.127294,
+    "f1_mean": 0.290653,
+    "f1_sd": 0.116496,
+    "detik": 9.9
+  },
+  {
+    "varian": "B1: Fitur turunan IMU (14 fitur)",
+    "ubah": {
+      "use_deriv_feat": true
+    },
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "val_acc": [
+      0.25,
+      0.333333,
+      0.25
+    ],
+    "val_macro_f1": [
+      0.122222,
+      0.316667,
+      0.162393
+    ],
+    "acc_mean": 0.277778,
+    "acc_sd": 0.048113,
+    "f1_mean": 0.200427,
+    "f1_sd": 0.10265,
+    "detik": 33.1
+  },
+  {
+    "varian": "C1: Augmentasi jitter+scale (std=0.05)",
+    "ubah": {
+      "aug_std": 0.05
+    },
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "val_acc": [
+      0.5,
+      0.25,
+      0.166667
+    ],
+    "val_macro_f1": [
+      0.411111,
+      0.144444,
+      0.051282
+    ],
+    "acc_mean": 0.305556,
+    "acc_sd": 0.173472,
+    "f1_mean": 0.202279,
+    "f1_sd": 0.186756,
+    "detik": 22.5
+  },
+  {
+    "varian": "C2: Augmentasi jitter+scale (std=0.10)",
+    "ubah": {
+      "aug_std": 0.1
+    },
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "val_acc": [
+      0.416667,
+      0.166667,
+      0.25
+    ],
+    "val_macro_f1": [
+      0.40873,
+      0.09697,
+      0.219444
+    ],
+    "acc_mean": 0.277778,
+    "acc_sd": 0.127294,
+    "f1_mean": 0.241715,
+    "f1_sd": 0.157069,
+    "detik": 28.8
+  },
+  {
+    "varian": "AB1: patch=5 + 14 fitur",
+    "ubah": {
+      "patch_size": 5,
+      "use_deriv_feat": true
+    },
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "val_acc": [
+      0.25,
+      0.25,
+      0.333333
+    ],
+    "val_macro_f1": [
+      0.244444,
+      0.127273,
+      0.261905
+    ],
+    "acc_mean": 0.277778,
+    "acc_sd": 0.048113,
+    "f1_mean": 0.211207,
+    "f1_sd": 0.073212,
+    "detik": 9.8
+  },
+  {
+    "varian": "AB2: patch=10 + 14 fitur",
+    "ubah": {
+      "patch_size": 10,
+      "use_deriv_feat": true
+    },
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "val_acc": [
+      0.25,
+      0.333333,
+      0.333333
+    ],
+    "val_macro_f1": [
+      0.187037,
+      0.261111,
+      0.236111
+    ],
+    "acc_mean": 0.305556,
+    "acc_sd": 0.048113,
+    "f1_mean": 0.228086,
+    "f1_sd": 0.037683,
+    "detik": 5.9
+  },
+  {
+    "varian": "ABC1: patch=5 + 14 fitur + aug=0.05",
+    "ubah": {
+      "patch_size": 5,
+      "use_deriv_feat": true,
+      "aug_std": 0.05
+    },
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "val_acc": [
+      0.333333,
+      0.25,
+      0.25
+    ],
+    "val_macro_f1": [
+      0.288889,
+      0.122222,
+      0.206349
+    ],
+    "acc_mean": 0.277778,
+    "acc_sd": 0.048113,
+    "f1_mean": 0.20582,
+    "f1_sd": 0.083335,
+    "detik": 9.9
+  },
+  {
+    "varian": "ABC2: patch=10 + 14 fitur + aug=0.05",
+    "ubah": {
+      "patch_size": 10,
+      "use_deriv_feat": true,
+      "aug_std": 0.05
+    },
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "val_acc": [
+      0.166667,
+      0.25,
+      0.25
+    ],
+    "val_macro_f1": [
+      0.148148,
+      0.225397,
+      0.15873
+    ],
+    "acc_mean": 0.222222,
+    "acc_sd": 0.048113,
+    "f1_mean": 0.177425,
+    "f1_sd": 0.04188,
+    "detik": 7.2
+  }
+]
