@@ -1,95 +1,78 @@
-# Catatan Pembanding Non-DL — Random Forest + Statistik IMU
+# Catatan Analis: Pembanding Non-DL — Statistik IMU + Random Forest (Sprint 2)
 
-**Penanggung jawab:** Zahra Putri Salsabilla  
+**Penanggung jawab:** 123450026 — Zahra Putri Salsabilla (Analis Utama & TL)  
 **Tim:** 1  
-**Jalur:** non-dl (pembanding)
+**Jalur:** `non-dl` (pembanding batas bawah tim)
 
 ---
 
-## 1. Deskripsi Tugas
+## 1. Deskripsi & Batas Data
 
-Implementasi pembanding non-Deep Learning sesuai `rencana.yaml`:
-> `pembanding_non_dl: Statistik sudut sendi dan kecepatan titik pose + Random Forest`
-
-**Catatan data kamera:** Data kamera di `data/kamera/` hanya berisi 613 frame dengan
-interval ~2 detik (bukan rekaman kontinu). Resolusi temporal ini tidak mencukupi
-untuk menghitung sudut sendi dan kecepatan titik pose per kondisi (tiap kondisi 10 detik
-membutuhkan banyak frame). Sebagai gantinya, fitur statistik diekstrak dari sinyal
-IMU 6-axis (ax, ay, az, gx, gy, gz) — yang secara konseptual setara karena IMU
-mengukur gerak tubuh partisipan langsung.
+Pembanding non-DL dijalankan pada data Sprint 1 (`sesi-20261116-142449`) apa adanya
+lewat `src.protokol.data.muat()` (`72` latih `P03–P08` / `12` validasi `P01` / `12` uji
+`P02`, tanpa `--final`). Karena rekaman kamera hanya 613 frame (~2 s/frame) tanpa
+penduga pose, ekstraksi fitur dilakukan pada sekuens IMU `[N, 100, 6]`.
 
 ---
 
-## 2. Fitur yang Diekstrak (78 fitur total)
+## 2. Eksperimen Ablation Sprint 2 (Seed 1, `models/non-dl/sprint2_experimen.py`)
 
-13 statistik × 6 sinyal IMU = **78 fitur** per sampel dari sekuens [100, 6]:
+Hasil tersimpan di `results/non-dl/experimen_sprint2.json`.
 
-| Statistik | Deskripsi |
-|-----------|-----------|
-| mean | Rata-rata per sinyal |
-| std | Simpangan baku |
-| min | Nilai minimum |
-| max | Nilai maksimum |
-| median | Nilai tengah |
-| rms | Root Mean Square |
-| iqr | Inter-Quartile Range (Q75–Q25) |
-| zcr | Zero-Crossing Rate |
-| mad | Mean Absolute Deviation |
-| energi | Jumlah kuadrat / N |
-| ptp | Peak-to-peak amplitude |
-| kurtosis | Fisher kurtosis (excess) |
-| skewness | Skewness (asimetri distribusi) |
+### Ablation 1: Fitur Tanpa Gerak (`N0`) vs Dengan Gerak (`N1`)
 
----
+| Varian | Deskripsi Fitur | Jumlah Fitur | `val_acc` | `val_macro_f1` | Durasi (s) |
+|--------|-----------------|--------------|-----------|----------------|------------|
+| **`N0_RF_balanced` (Dipilih)** | Statistik dasar: `mean, std, min, max, median, IQR` × 6 kanal | `36` | **0.2500** | **0.1917** | 0.995 |
+| `N1_RF_balanced` | `N0` + fitur gerak (`dx/dt` mean/std/max/RMS, ZCR, energi, FFT 3 pita) | `96` | 0.1667 | 0.1032 | 0.525 |
 
-## 3. Hyperparameter Random Forest
+**Kesimpulan:** Pada `72` sampel latih, set fitur ringkas `N0` (`36` fitur) mengungguli `N1` (`96` fitur) karena fitur turunan dan frekuensi tinggi menambah *noise* antar-individu dan memicu *overfitting* pada pohon keputusan.
 
-**Pencarian grid:**
+### Ablation 2: Bobot Kelas & Jenis Classifier (`N1`, Seed 1)
 
-| Parameter | Nilai dicoba | Dipilih |
-|-----------|-------------|---------|
-| n_estimators | 100, 200, 300 | **200** |
-| max_depth | None, 5, 10 | **10** |
-| min_samples_leaf | 1, 2, 3 | **1** |
-| class_weight | balanced | balanced |
+| Varian | Classifier & Bobot Kelas | `val_acc` | `val_macro_f1` | Durasi (s) |
+|--------|--------------------------|-----------|----------------|------------|
+| `N1_RF_balanced` | `RandomForest` (`class_weight="balanced"`) | 0.1667 | **0.1032** | 0.525 |
+| `N1_RF_unweighted` | `RandomForest` (`class_weight=None`) | 0.0833 | 0.0476 | 0.518 |
+| `N1_SVM_rbf_balanced` | `SVC(kernel="rbf", class_weight="balanced")` | 0.1667 | **0.1111** | 0.011 |
 
-Pemilihan berdasarkan macro-F1 rata-rata pada seed 1–3.
+**Kesimpulan:** Pembobotan `class_weight="balanced"` wajib dipakai agar model tidak kolaps ke satu kelas mayoritas, sementara `SVM RBF` berpotensi menjadi kandidat ringan (`0.011 s`).
+
+### Ablation 3: Filter `0`-IMU (`koreksi=True`)
+
+| Varian | `n_train / n_val` | `val_acc` | `val_macro_f1` |
+|--------|-------------------|-----------|----------------|
+| `N1_RF_balanced` (baku) | `72 / 12` | 0.1667 | 0.1032 |
+| `N1_RF_balanced_koreksi` | `69 / 12` | 0.0833 | 0.0476 |
+
+**Kesimpulan:** Membuang 3 kondisi `0`-IMU (`#13, #18, #29`) menurunkan variasi latih pada dataset kecil ini sehingga protokol baku (`72 / 12`) tetap dipertahankan.
 
 ---
 
-## 4. Hasil 3 Seed
+## 3. Konfigurasi Akhir Sprint 2 (3 Seed, Tanpa `--final`)
 
-| seed | val_acc | val_macro_f1 | durasi (s) |
-|------|---------|--------------|------------|
-| 1 | 0.166667 | 0.108333 | ~9 |
-| 2 | 0.083333 | 0.066667 | ~36 |
-| 3 | 0.166667 | 0.114286 | ~11 |
-| **rata-rata ± std** | **0.1389 ± 0.0481** | **0.0964 ± 0.0254** | **~19** |
+Konfigurasi akhir di `models/non-dl/run.py`: **`N0_RF_balanced`** (`36` fitur statistik dasar + `RandomForestClassifier(n_estimators=200, max_depth=10, class_weight="balanced")`).
 
-**data_hash:** `67c190e262b6dde004d840d262ddcdf9`
+| Seed | `val_acc` | `val_macro_f1` | Durasi (s) |
+|------|-----------|----------------|------------|
+| 1    | 0.250000  | 0.191667       | 17.3       |
+| 2    | 0.083333  | 0.047619       | 13.8       |
+| 3    | 0.083333  | 0.041667       | 12.3       |
+| **Rata-rata ± sb** | **0.1389 ± 0.0962** | **0.0937 ± 0.0849** | **14.5** |
 
-**Fitur paling penting (konsisten antar seed):**
-- `kurtosis_gz` — kurtosis giroskop sumbu z (paling dominan)
-- `kurtosis_ay` — kurtosis akselerometer sumbu y
-- `skewness_ay` — skewness akselerometer sumbu y
+**`data_hash`:** `67c190e262b6dde004d840d262ddcdf9` (`n_val = 12`, `n_test = 0`).
 
 ---
 
-## 5. Analisis
+## 4. Posisi sebagai Batas Bawah di Tabel Komparasi Tim (Validasi `P01`)
 
-Random Forest dengan fitur statistik IMU sedikit **lebih baik** dari model GRU/LSTM
-pada macro-F1 (0.0964 vs 0.0546 untuk GRU), menunjukkan bahwa fitur statistik lebih
-informatif dari IMU raw untuk dataset kecil ini. Namun performa masih mendekati tebakan
-acak karena:
-1. Variabilitas antar-partisipan sangat tinggi (data latih P03–P08, validasi P01)
-2. Hanya 72 sampel latih
-3. IMU tidak membedakan aktivitas statis dengan baik (mengetik, menulis, duduk diam)
+| Jalur / Pembanding | NIM / Folder | `val_acc` (seed 3) | `val_macro_f1` (seed 3) | `data_hash` |
+|---|---|---|---|---|
+| Baseline starter (Logistik) | `baseline` | 0.1667 | 0.0476 | `67c190e262b6dde004d840d262ddcdf9` |
+| **Pembanding non-DL (RF `N0` — Batas Bawah)** | **`non-dl`** | **0.0833** *(rerata 3 seed: 0.1389 ± 0.0962)* | **0.0417** *(rerata 3 seed: 0.0937 ± 0.0849)* | `67c190e262b6dde004d840d262ddcdf9` |
+| RNN (LSTM Bidir) | `123450066` | 0.1667 | 0.0833 | `67c190e262b6dde004d840d262ddcdf9` |
+| TL (MobileNetV2 + Aug) | `123450026` | 0.1667 *(rerata 3 seed: 0.2500 ± 0.0833)* | 0.1481 *(rerata 3 seed: 0.2040 ± 0.0928)* | `67c190e262b6dde004d840d262ddcdf9` |
+| CNN (Multi-Scale Dilated) | `122450102` | 0.4167 | 0.3754 | `67c190e262b6dde004d840d262ddcdf9` |
+| Transformer (Patch Encoder) | `123450001` | 0.5833 | 0.6000 | `67c190e262b6dde004d840d262ddcdf9` |
 
----
-
-## 6. Rencana Sprint Berikutnya
-
-1. Tambah fitur FFT (3 pita frekuensi) untuk membedakan aktivitas periodik vs statis
-2. Coba SVM dengan kernel RBF sebagai alternatif RF
-3. Leave-one-participant-out cross-validation (8-fold) untuk estimasi lebih valid
-4. Integrasi dengan pose estimation jika kamera rekaman web diperbaiki ke interval <0.5 s
+Angka pembanding non-DL (`val_macro_f1` rata-rata `0.0937 ± 0.0849`) menjadi **batas bawah** yang berhasil dilampaui oleh jalur DL tim pada Sprint 2 (`TL`, `CNN`, dan `Transformer`).
