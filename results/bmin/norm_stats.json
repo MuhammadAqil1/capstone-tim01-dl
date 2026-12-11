@@ -1,0 +1,34 @@
+{
+  "nim_terpilih": "123450001",
+  "model": "ModelTransformer (Patch-5)",
+  "jalur": "trf",
+  "kelas": [
+    "duduk diam",
+    "mengetik",
+    "menulis",
+    "berdiri",
+    "berjalan melintas",
+    "mengambil barang dari kotak"
+  ],
+  "mean": [
+    7989.314453125,
+    -409.08526611328125,
+    199.98638916015625,
+    -65.18402862548828,
+    179.51402282714844,
+    -56.330970764160156
+  ],
+  "std": [
+    1665.9952392578125,
+    87.33029174804688,
+    49.02433395385742,
+    14.717245101928711,
+    37.768672943115234,
+    13.110258102416992
+  ],
+  "bentuk_masukan": [
+    100,
+    6
+  ],
+  "data_hash": "67c190e262b6dde004d840d262ddcdf9"
+}

@@ -80,10 +80,13 @@ Seluruh angka mentah tersimpan di `results/123450066/experimen_sprint2.json`.
 | Protokol | `K1`: Sakelar `geser_label=2` (`60` latih / `10` val) | 44.710 | `0.3333 ± 0.0577` | `0.1840 ± 0.0301` | 2.66 |
 | Protokol | `K2`: Sakelar `koreksi=True` (buang 3 kondisi `0`-IMU → `69/12`) | 44.710 | `0.3889 ± 0.1273` | `0.3569 ± 0.1267` | 3.69 |
 
-### Ringkasan Temuan Ablation & Diagnostik Kelas Sulit (`P01`)
-1. **Temporal Patch (`patch=4`) + `meanmax` pooling paling krusial:** tanpa patch (`A1`), `val_macro_f1` turun dari `0.3593` menjadi `0.1866`; memakai `pool=last` (`A6`) turun ke `0.2529` karena arah *backward* pada `t=-1` hanya melihat satu frame akhir.
-2. **Fitur 14 kanal membuka pemisahan kelas statis (`menulis` & `berdiri`):** dengan 6 kanal dasar (`A0`), kelas `menulis` dan `berdiri` memiliki F1 rata-rata `0.0000` di `P01`, sedangkan penambahan magnitudo & turunan pertama (`S2-final`) menaikkan F1 per kelas menjadi `mengetik=0.5556`, `berjalan melintas=0.4111`, `duduk diam=0.3889`, `menulis=0.3889`, `mengambil barang dari kotak=0.2778`, dan `berdiri=0.1333`. Kelas tersulit adalah **`berdiri`** yang sering tertukar dengan `berjalan melintas` (3/6 kasus across 3 seeds).
-3. **Sakelar protokol `K1` & `K2`:** `geser_label=2` menjatuhkan F1 ke `0.1840`, mengonfirmasi `imu.csv` sudah selaras tanpa geser `+2`. `koreksi=True` (`0.3569`) setara dengan data baku (`0.3593`) dalam batas varians 12 sampel.
+### Ringkasan Temuan & Kesimpulan 1 Kalimat per Ablation
+1. **Ablation 1 — Koreksi geser label `+2` vs baku (`K1` vs `S2-final`):** Pergeseran label `+2` (`K1`) menjatuhkan `val_macro_f1` dari `0.3593 ± 0.1063` ke `0.1840 ± 0.0301`, membuktikan jendela waktu `imu.csv` sudah selaras dengan `label.csv` tanpa keterlambatan `+2` kondisi seperti kamera web.
+2. **Ablation 2 — Fitur gerak (`dx/dt` & magnitudo, `A0` vs `S2-final`):** Penambahan magnitudo dan turunan pertama gerak (`14` kanal) menaikkan `val_macro_f1` dari `0.3333 ± 0.0868` ke `0.3593 ± 0.1063` dan mengaktifkan pemisahan kelas statis (`menulis` naik dari `0.0000` ke `0.3889`).
+3. **Ablation 3 — Kompresi temporal & urutan klip (`A1, A2, A6` vs `S2-final`):** Urutan *frame* `t = 0..99` dipertahankan sekuensial tanpa pengacakan internal; memadatkan 100 *frame* ke *patch* `0,4 s` (`patch=4`, 25 langkah) dan mengganti `pool=last` menjadi `meanmax` meningkatkan `val_macro_f1` secara konsisten (`0.1866` tanpa patch / `0.2529` `pool=last` → `0.3593`).
+4. **Ablation 4 — Kapasitas & arsitektur RNN (`A3, A4, A5` vs `S2-final`):** `BiLSTM` 2-layer `hidden=32` (`0.3593`) mengungguli `BiGRU` (`0.2854`), 1-layer (`0.2741`), dan *Unidirectional* (`0.2854`).
+5. **Ablation 5 — Augmentasi & sakelar filter `0`-IMU (`C1, K2`):** Augmentasi ringan jitter+scale (`C1`, `0.3746 ± 0.0766`) lebih stabil pada 14 kanal dan menjadi kandidat kuat Sprint 3 setelah diuji LOPO, sedangkan penyaringan 3 kondisi `0`-IMU (`K2`, `0.3569 ± 0.1267`) sebanding dengan data baku.
+6. **Diagnostik kelas sulit (`P01`):** F1 per kelas pada konfigurasi akhir `S2-final` adalah `mengetik = 0.5556`, `berjalan melintas = 0.4111`, `duduk diam = 0.3889`, `menulis = 0.3889`, `mengambil barang dari kotak = 0.2778`, dan `berdiri = 0.1333` (sering tertukar ke `berjalan melintas` pada 3/6 prediksi across 3 seed).
 
 ---
 
@@ -91,11 +94,11 @@ Seluruh angka mentah tersimpan di `results/123450066/experimen_sprint2.json`.
 
 `data_hash = 67c190e262b6dde004d840d262ddcdf9`, `n_val = 12` (`P01`), `n_test = 0` (`--final` belum dijalankan).
 
-| Konfigurasi | seed | `val_acc` | `val_macro_f1` | durasi (s) |
+| Konfigurasi | seed | `val_acc` | `val_macro_f1` | durasi CLI (s) |
 |---|---:|---:|---:|---:|
-| Patch-BiLSTM 14 kanal (Sprint 2) | 1 | 0.416667 | 0.344444 | ~4–7 |
-| Patch-BiLSTM 14 kanal (Sprint 2) | 2 | 0.500000 | 0.472222 | ~4–7 |
-| Patch-BiLSTM 14 kanal (Sprint 2) | 3 | 0.333333 | 0.261111 | 6.8 |
-| **Rata-rata ± SD (Sprint 2)** | **1–3** | **0.4167 ± 0.0833** | **0.3593 ± 0.1063** | **3.92 (`experimen`) / 6.8 (CLI)** |
+| Patch-BiLSTM 14 kanal (Sprint 2) | 1 | 0.416667 | 0.344444 | 16.0 |
+| Patch-BiLSTM 14 kanal (Sprint 2) | 2 | 0.500000 | 0.472222 | 7.9 |
+| Patch-BiLSTM 14 kanal (Sprint 2) | 3 | 0.333333 | 0.261111 | 7.3 |
+| **Rata-rata ± SD (Sprint 2)** | **1–3** | **0.4167 ± 0.0833** | **0.3593 ± 0.1063** | **10.4 (CLI) / 3.92 (`experimen`)** |
 | BiLSTM 2-layer `h=64` (Sprint 1 lama) | 1–3 | `0.1667 ± 0.0000` | `0.0634 ± 0.0163` | ~6.8 |
 | Baseline Starter (MLP) | 2026 | `0.166667` | `0.047619` | 2.0 |

@@ -1,0 +1,57 @@
+[
+  {
+    "indeks_val": 0,
+    "partisipan": "P01",
+    "label_asli_int": 5,
+    "label_asli": "mengambil barang dari kotak",
+    "prediksi_int": 5,
+    "prediksi": "mengambil barang dari kotak",
+    "keyakinan": 0.5062,
+    "benar": true,
+    "latensi_ms": 25.1
+  },
+  {
+    "indeks_val": 1,
+    "partisipan": "P01",
+    "label_asli_int": 0,
+    "label_asli": "duduk diam",
+    "prediksi_int": 3,
+    "prediksi": "berdiri",
+    "keyakinan": 0.5489,
+    "benar": false,
+    "latensi_ms": 27.74
+  },
+  {
+    "indeks_val": 2,
+    "partisipan": "P01",
+    "label_asli_int": 1,
+    "label_asli": "mengetik",
+    "prediksi_int": 1,
+    "prediksi": "mengetik",
+    "keyakinan": 0.503,
+    "benar": true,
+    "latensi_ms": 1.974
+  },
+  {
+    "indeks_val": 4,
+    "partisipan": "P01",
+    "label_asli_int": 2,
+    "label_asli": "menulis",
+    "prediksi_int": 1,
+    "prediksi": "mengetik",
+    "keyakinan": 0.3429,
+    "benar": false,
+    "latensi_ms": 1.407
+  },
+  {
+    "indeks_val": 5,
+    "partisipan": "P01",
+    "label_asli_int": 4,
+    "label_asli": "berjalan melintas",
+    "prediksi_int": 3,
+    "prediksi": "berdiri",
+    "keyakinan": 0.3759,
+    "benar": false,
+    "latensi_ms": 1.644
+  }
+]

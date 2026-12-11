@@ -1,0 +1,90 @@
+{
+  "jalur_terpilih": "trf",
+  "nim_terpilih": "123450001",
+  "artefak_ekspor": "results/bmin/model_trf_s2.torchscript",
+  "ukuran_kb": 371.28,
+  "latensi_cpu_1sampel_ms": 9.736,
+  "selisih_eager_vs_ts": 2.4e-07,
+  "format_ekspor": "TorchScript (.torchscript — paket onnx/onnxruntime belum terpasang)",
+  "data_hash": "67c190e262b6dde004d840d262ddcdf9",
+  "perbandingan_kandidat_cpu": [
+    {
+      "jalur": "trf (123450001)",
+      "n_params": 69510,
+      "val_macro_f1_3seed": "0.4892 ± 0.1140",
+      "ukuran_ts_kb": 371.28,
+      "latensi_cpu_ms": 9.736
+    },
+    {
+      "jalur": "rnn (123450066)",
+      "n_params": 44710,
+      "val_macro_f1_3seed": "0.3593 ± 0.1063",
+      "ukuran_ts_kb": 195.68,
+      "latensi_cpu_ms": 1.851
+    },
+    {
+      "jalur": "cnn (122450102)",
+      "n_params": 34030,
+      "val_macro_f1_3seed": "0.3161 ± 0.0780",
+      "ukuran_ts_kb": 167.79,
+      "latensi_cpu_ms": 1.386
+    }
+  ],
+  "contoh_validasi": [
+    {
+      "indeks_val": 0,
+      "partisipan": "P01",
+      "label_asli_int": 5,
+      "label_asli": "mengambil barang dari kotak",
+      "prediksi_int": 5,
+      "prediksi": "mengambil barang dari kotak",
+      "keyakinan": 0.5062,
+      "benar": true,
+      "latensi_ms": 25.1
+    },
+    {
+      "indeks_val": 1,
+      "partisipan": "P01",
+      "label_asli_int": 0,
+      "label_asli": "duduk diam",
+      "prediksi_int": 3,
+      "prediksi": "berdiri",
+      "keyakinan": 0.5489,
+      "benar": false,
+      "latensi_ms": 27.74
+    },
+    {
+      "indeks_val": 2,
+      "partisipan": "P01",
+      "label_asli_int": 1,
+      "label_asli": "mengetik",
+      "prediksi_int": 1,
+      "prediksi": "mengetik",
+      "keyakinan": 0.503,
+      "benar": true,
+      "latensi_ms": 1.974
+    },
+    {
+      "indeks_val": 4,
+      "partisipan": "P01",
+      "label_asli_int": 2,
+      "label_asli": "menulis",
+      "prediksi_int": 1,
+      "prediksi": "mengetik",
+      "keyakinan": 0.3429,
+      "benar": false,
+      "latensi_ms": 1.407
+    },
+    {
+      "indeks_val": 5,
+      "partisipan": "P01",
+      "label_asli_int": 4,
+      "label_asli": "berjalan melintas",
+      "prediksi_int": 3,
+      "prediksi": "berdiri",
+      "keyakinan": 0.3759,
+      "benar": false,
+      "latensi_ms": 1.644
+    }
+  ]
+}
