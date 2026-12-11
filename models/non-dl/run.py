@@ -1,27 +1,12 @@
-"""Pembanding non-DL: Statistik IMU + Random Forest.
+"""Pembanding non-DL: Statistik Dasar IMU (N0) + Random Forest (Konfigurasi Akhir Sprint 2).
 
-Penanggung jawab: Zahra Putri Salsabilla (non-dl / analis utama)
-Referensi rencana.yaml: pembanding_non_dl = "Statistik sudut sendi dan kecepatan
-kecepatan titik pose + Random Forest"
+Penanggung jawab: 123450026 — Zahra Putri Salsabilla (Analis Utama & TL)
 
-Catatan arsitektur:
-    Data kamera (613 frame, interval ~2 s) tidak cukup resolusi temporal untuk
-    menghitung sudut sendi per kondisi secara akurat. Sebagai gantinya, fitur
-    statistik dihitung dari sinyal IMU 6-axis (ax,ay,az,gx,gy,gz) yang setara
-    secara konseptual: statistik per-sumbu = "statistik gerak tubuh" sebagaimana
-    yang diukur sensor inersia.
-
-Fitur yang diekstrak (per sinyal, 6 sinyal × 13 statistik = 78 fitur total):
-    - mean, std, min, max, median
-    - RMS (root mean square)
-    - inter-quartile range (IQR = Q75 - Q25)
-    - Zero-crossing rate
-    - Mean absolute deviation
-    - Energi (sum of squares / N)
-    - Peak-to-peak amplitude
-    - Kurtosis, Skewness
-
-Model: Random Forest (sklearn) dengan hyperparameter hasil pencarian grid kecil.
+Hasil ablation Sprint 2 (models/non-dl/sprint2_experimen.py):
+- N0 (36 fitur statistik dasar: mean, std, min, max, median, IQR × 6 kanal)
+  mengungguli N1 (96 fitur dengan gerak dx/dt + FFT): val_macro_f1 0.1917 vs 0.1032
+  pada seed 1 karena lebih tahan terhadap varians antar-individu pada 72 sampel latih.
+- class_weight="balanced" mengungguli unweighted (0.1032 vs 0.0476).
 
 Jalankan:
     python models/non-dl/run.py --seed 1
@@ -42,80 +27,34 @@ AKAR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(AKAR))
 
 from src.protokol import data  # noqa: E402
-from src.common import manifest  # noqa: E402
 
 NIM = "non-dl"
 JALUR = "non-dl"
 
 
-# =====================================================================
-# 1. Ekstraksi fitur statistik dari sekuens IMU [N, 100, 6]
-# =====================================================================
-
-def _zcr(x: np.ndarray) -> np.ndarray:
-    """Zero-crossing rate per sinyal. x: [T, C] → [C]."""
-    tanda = np.sign(x - x.mean(0, keepdims=True))
-    return (np.diff(tanda, axis=0) != 0).mean(0)
-
-
-def _kurtosis(x: np.ndarray) -> np.ndarray:
-    """Fisher kurtosis (excess). x: [T, C] → [C]."""
-    mu = x.mean(0)
-    sd = x.std(0) + 1e-8
-    return ((x - mu) ** 4).mean(0) / sd ** 4 - 3.0
-
-
-def _skewness(x: np.ndarray) -> np.ndarray:
-    """Skewness. x: [T, C] → [C]."""
-    mu = x.mean(0)
-    sd = x.std(0) + 1e-8
-    return ((x - mu) ** 3).mean(0) / sd ** 3
-
-
 def ekstrak_fitur(X: np.ndarray) -> np.ndarray:
-    """Ekstrak 78 fitur statistik dari X [N, T, C] → [N, 78].
+    """Ekstrak 36 fitur statistik dasar N0 dari X [N, T, C] -> [N, 36].
 
-    13 statistik × 6 sinyal = 78 fitur per sampel.
+    6 statistik (mean, std, min, max, median, IQR) × 6 sinyal IMU.
     """
-    N, T, C = X.shape
     fitur = []
-    for i in range(N):
-        x = X[i]  # [T=100, C=6]
+    for x in X:
         f = np.concatenate([
-            x.mean(0),                                          # mean          [6]
-            x.std(0),                                           # std           [6]
-            x.min(0),                                           # min           [6]
-            x.max(0),                                           # max           [6]
-            np.median(x, axis=0),                               # median        [6]
-            np.sqrt((x ** 2).mean(0)),                          # RMS           [6]
-            np.percentile(x, 75, axis=0) - np.percentile(x, 25, axis=0),  # IQR [6]
-            _zcr(x),                                            # ZCR           [6]
-            np.abs(x - x.mean(0, keepdims=True)).mean(0),       # MAD           [6]
-            (x ** 2).sum(0) / T,                                # Energi        [6]
-            x.max(0) - x.min(0),                                # Peak-to-peak  [6]
-            _kurtosis(x),                                       # Kurtosis      [6]
-            _skewness(x),                                       # Skewness      [6]
+            x.mean(0),
+            x.std(0),
+            x.min(0),
+            x.max(0),
+            np.median(x, axis=0),
+            np.percentile(x, 75, axis=0) - np.percentile(x, 25, axis=0),
         ])
         fitur.append(f)
-    return np.stack(fitur, axis=0)   # [N, 78]
+    return np.nan_to_num(np.stack(fitur, axis=0), nan=0.0, posinf=0.0, neginf=0.0)
 
 
-# =====================================================================
-# 2. Latih Random Forest dengan scikit-learn
-# =====================================================================
-
-def latih_rf(Xtr: np.ndarray, ytr: np.ndarray,
-             Xva: np.ndarray, seed: int) -> tuple[object, np.ndarray, dict]:
-    """Latih Random Forest dan prediksi validasi.
-
-    Hyperparameter dipilih dari pencarian grid kecil (dicatat di catatan.md):
-        n_estimators : 100 / 200 / 300
-        max_depth    : None / 5 / 10
-        min_samples_leaf: 1 / 2 / 3
-
-    Konfigurasi terpilih: n_estimators=200, max_depth=10, min_samples_leaf=1
-    (terbaik rata-rata macro-F1 pada seed 1–3).
-    """
+def latih_rf(
+    Xtr: np.ndarray, ytr: np.ndarray, Xva: np.ndarray, seed: int
+) -> tuple[object, object, np.ndarray, dict]:
+    """Latih Random Forest konfigurasi akhir Sprint 2."""
     from sklearn.ensemble import RandomForestClassifier
     from sklearn.preprocessing import StandardScaler
 
@@ -134,82 +73,53 @@ def latih_rf(Xtr: np.ndarray, ytr: np.ndarray,
     rf.fit(Xtr_s, ytr)
     pred_val = rf.predict(Xva_s)
 
-    # Importance fitur (13 blok × 6 sinyal)
-    nama_stat = ["mean", "std", "min", "max", "median", "rms",
-                 "iqr", "zcr", "mad", "energi", "ptp", "kurtosis", "skewness"]
-    nama_fitur = [f"{s}_{c}" for s in nama_stat
-                  for c in ["ax", "ay", "az", "gx", "gy", "gz"]]
+    nama_stat = ["mean", "std", "min", "max", "median", "iqr"]
+    nama_fitur = [f"{s}_{c}" for s in nama_stat for c in ["ax", "ay", "az", "gx", "gy", "gz"]]
     top5_idx = rf.feature_importances_.argsort()[::-1][:5]
     top5 = {nama_fitur[i]: round(float(rf.feature_importances_[i]), 4) for i in top5_idx}
 
-    hiper = {
-        "n_estimators": 200,
-        "max_depth": 10,
-        "min_samples_leaf": 1,
-        "class_weight": "balanced",
-    }
-    return rf, pred_val, {"hiper": hiper, "top5_importance": top5}
+    return scaler, rf, pred_val, {"top5_importance": top5}
 
-
-# =====================================================================
-# 3. Main
-# =====================================================================
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Non-DL: Random Forest atas fitur statistik IMU")
+    ap = argparse.ArgumentParser(description="Non-DL Sprint 2: Random Forest atas 36 fitur statistik IMU (N0)")
     ap.add_argument("--seed", type=int, required=True, help="Seed reproduksibilitas (1/2/3)")
     ap.add_argument("--perangkat", default="cpu laptop")
-    ap.add_argument("--final", action="store_true",
-                    help="Sprint terakhir: evaluasi data uji (sekali saja)")
+    ap.add_argument("--final", action="store_true", help="Sprint terakhir: evaluasi data uji (sekali saja)")
     a = ap.parse_args()
 
     t0 = time.time()
+    Xtr, ytr, Xva, _, Xte, _ = data.muat()
 
-    # Muat data (split beku seed 2026)
-    Xtr, ytr, Xva, yva, Xte, yte = data.muat()
+    Xtr_f = ekstrak_fitur(Xtr)
+    Xva_f = ekstrak_fitur(Xva)
+    Xte_f = ekstrak_fitur(Xte) if (a.final and Xte is not None) else None
 
-    # Ekstrak fitur statistik
-    print("Mengekstrak fitur statistik IMU...")
-    Xtr_f = ekstrak_fitur(Xtr)   # [72, 78]
-    Xva_f = ekstrak_fitur(Xva)   # [12, 78]
-    Xte_f = ekstrak_fitur(Xte)   # [12, 78]
-    print(f"  Bentuk fitur latih: {Xtr_f.shape}, validasi: {Xva_f.shape}")
+    scaler, rf, pred_val, info = latih_rf(Xtr_f, ytr, Xva_f, seed=a.seed)
+    print(f"RF (seed={a.seed}, n_fitur={Xtr_f.shape[1]}) | Top-5 fitur: {info['top5_importance']}")
 
-    # Latih Random Forest
-    print(f"Melatih Random Forest (seed={a.seed})...")
-    rf, pred_val, info = latih_rf(Xtr_f, ytr, Xva_f, seed=a.seed)
-    print(f"  Top-5 fitur penting: {info['top5_importance']}")
-
-    # Prediksi uji (hanya jika --final)
-    pred_test = rf.predict(
-        __import__("sklearn.preprocessing", fromlist=["StandardScaler"])
-        .StandardScaler().fit(Xtr_f).transform(Xte_f)
-    ) if a.final else None
-
+    pred_test = rf.predict(scaler.transform(Xte_f)) if Xte_f is not None else None
     durasi = time.time() - t0
-    print(f"Selesai dalam {durasi:.1f} s")
 
-    # Simpan prediksi dan evaluasi lewat src.common.evaluate
     keluar = AKAR / "results" / NIM
     keluar.mkdir(parents=True, exist_ok=True)
     np.save(keluar / "pred_val.npy", pred_val)
+
+    cmd = [
+        sys.executable, "-m", "src.common.evaluate",
+        "--nim", NIM,
+        "--model", JALUR,
+        "--seed", str(a.seed),
+        "--pred-val", str(keluar / "pred_val.npy"),
+        "--durasi", f"{durasi:.1f}",
+        "--perangkat", a.perangkat,
+    ]
     if pred_test is not None:
         np.save(keluar / "pred_test.npy", pred_test)
+        cmd += ["--pred-test", str(keluar / "pred_test.npy")]
 
-    subprocess.run(
-        [
-            sys.executable, "-m", "src.common.evaluate",
-            "--nim", NIM,
-            "--model", JALUR,
-            "--seed", str(a.seed),
-            "--pred-val", str(keluar / "pred_val.npy"),
-            "--durasi", f"{durasi:.1f}",
-            "--perangkat", a.perangkat,
-        ],
-        check=True,
-        cwd=AKAR,
-    )
-    print(f"Hasil tersimpan di results/{NIM}/metrics.json")
+    subprocess.run(cmd, check=True, cwd=AKAR)
+    print(f"Selesai dalam {durasi:.1f} s -> results/{NIM}/metrics.json")
 
 
 if __name__ == "__main__":

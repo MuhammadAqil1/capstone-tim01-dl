@@ -1,0 +1,47 @@
+{
+  "N0_RF_balanced": {
+    "varian": "N0_RF_balanced",
+    "n_fitur": 36,
+    "n_train": 72,
+    "n_val": 12,
+    "val_acc": 0.25,
+    "val_macro_f1": 0.191667,
+    "durasi_detik": 0.995
+  },
+  "N1_RF_balanced": {
+    "varian": "N1_RF_balanced",
+    "n_fitur": 96,
+    "n_train": 72,
+    "n_val": 12,
+    "val_acc": 0.166667,
+    "val_macro_f1": 0.103175,
+    "durasi_detik": 0.525
+  },
+  "N1_RF_unweighted": {
+    "varian": "N1_RF_unweighted",
+    "n_fitur": 96,
+    "n_train": 72,
+    "n_val": 12,
+    "val_acc": 0.083333,
+    "val_macro_f1": 0.047619,
+    "durasi_detik": 0.518
+  },
+  "N1_SVM_rbf_balanced": {
+    "varian": "N1_SVM_rbf_balanced",
+    "n_fitur": 96,
+    "n_train": 72,
+    "n_val": 12,
+    "val_acc": 0.166667,
+    "val_macro_f1": 0.111111,
+    "durasi_detik": 0.011
+  },
+  "N1_RF_balanced_koreksi": {
+    "varian": "N1_RF_balanced_koreksi",
+    "n_fitur": 96,
+    "n_train": 69,
+    "n_val": 12,
+    "val_acc": 0.083333,
+    "val_macro_f1": 0.047619,
+    "durasi_detik": 0.929
+  }
+}
