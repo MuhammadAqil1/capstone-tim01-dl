@@ -62,7 +62,7 @@ Menguji apakah pergeseran isyarat `+2 kondisi` (temuan kamera web pada kunci Spr
 | `A0-3seed`: Label apa adanya (`shift=0`) | 1, 2, 3 | 72 / 12 | **0.3611 ± 0.0962** | **0.3161 ± 0.0780** | 11, 21, 20 |
 | `A1-3seed`: Koreksi label `+2` | 1, 2, 3 | 60 / 10 | 0.2333 ± 0.0577 | 0.1165 ± 0.0487 | 4, 7, 9 |
 
-**Kesimpulan:** Pergeseran label `+2` justru menjatuhkan F1-makro IMU dari `0.3161` menjadi `0.1165` (di bawah acak `0.1667`), membuktikan bahwa pada jalur IMU `label.csv` sudah selaras dengan jendela waktu sensor sehingga tidak boleh digeser `+2`.
+**Kesimpulan:** Pergeseran label `+2` justru menjatuhkan F1-makro IMU dari `0.3161` menjadi `0.1165` (di bawah acak `0.1667`), membuktikan bahwa pada jalur IMU `label.csv` sudah selaras dengan jendela waktu sensor sehingga tidak boleh digeser `+2`. (Sakelar protokol `data.muat(koreksi=True)` yang menyaring 3 kondisi `0`-IMU `#13, #18, #29` menjadi `69/12/12` juga diuji 3 seed dan menghasilkan F1 `0.3037` `[0.3889, 0.3556, 0.1667]` vs `0.3161` tanpa filter.)
 
 ### 2. Ablation 2 (Khusus Jalur CNN — C0 vs C1): Masukan DL Tanpa vs Dengan Augmentasi Ringan
 
@@ -124,6 +124,7 @@ Uji diagnostik khusus 3 kelas tangan meja (`only_classes=[0,1,2]`, 36 latih / 6 
 | 3 | 0.416667 | **0.375397** | 20 | 6.4 |
 | **Rata-rata ± SD** | **0.3611 ± 0.0962** | **0.3161 ± 0.0780** | — | **~6.0** |
 
-**Efisiensi & batas data (CPU laptop):**
-- **Parameter:** `34.030` | **Ukuran `state_dict`:** `143,14 KB` | **Latensi inferensi CPU:** `0,602 ms` (batch=1), `3,015 ms` (batch=12).
+**Efisiensi & koordinasi B-min (CPU laptop):**
+- **Parameter:** `34.030` | **State dict:** `143,14 KB` | **Ekspor TorchScript (`results/122450102/model_cnn_s2.pt`):** `166,98 KB` (`selisih_maks_eager_vs_ts = 0.0`, paket `onnx` belum terpasang di lingkungan).
+- **Latensi inferensi CPU:** Eager `0,602 ms` (batch=1) / `3,015 ms` (batch=12); TorchScript `1,451 ms` (batch=1) / `12,391 ms` (batch=12). Contoh inferensi siap pakai tersedia di `results/122450102/contoh_inferensi.json` via `data.contoh_inferensi()`.
 - **Batas data Sprint 1 apa adanya:** dataset latih hanya 72 sampel (`P03–P08`) dengan 3 kondisi kosong `0`-IMU pada blok latih (`#13, #18, #29`) akibat putus Wi-Fi ESP32, serta validasi hanya 1 partisipan (`P01`, 12 sampel) dan tanpa data pose kamera 100 ms; hal ini membatasi F1 maksimal lintas-partisipan tanpa pengambilan data ulang.

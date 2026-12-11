@@ -1,0 +1,51 @@
+{
+  "nim": "122450102",
+  "model": "ModelCNNSprint2",
+  "n_params": 34030,
+  "format_ekspor": "TorchScript (.pt) — paket onnx/onnxruntime belum terpasang di lingkungan",
+  "berkas_ekspor": "results/122450102/model_cnn_s2.pt",
+  "ukuran_ekspor_kb": 166.98,
+  "selisih_maks_eager_vs_ts": 0.0,
+  "latensi_ts_batch1_ms": 1.451,
+  "latensi_ts_batch12_ms": 12.391,
+  "val_macro_f1_seed3": 0.375397,
+  "data_hash_baku": "67c190e262b6dde004d840d262ddcdf9",
+  "audit_hash_tim": {
+    "122450102": {
+      "model": "cnn",
+      "data_hash": "67c190e262b6dde004d840d262ddcdf9",
+      "cocok": true,
+      "n_test": 0
+    },
+    "123450001": {
+      "model": "trf",
+      "data_hash": "67c190e262b6dde004d840d262ddcdf9",
+      "cocok": true,
+      "n_test": 0
+    },
+    "123450026": {
+      "model": "tl",
+      "data_hash": "67c190e262b6dde004d840d262ddcdf9",
+      "cocok": true,
+      "n_test": 0
+    },
+    "123450066": {
+      "model": "rnn",
+      "data_hash": "67c190e262b6dde004d840d262ddcdf9",
+      "cocok": true,
+      "n_test": 0
+    },
+    "baseline": {
+      "model": "baseline",
+      "data_hash": "67c190e262b6dde004d840d262ddcdf9",
+      "cocok": true,
+      "n_test": 0
+    },
+    "non-dl": {
+      "model": "non-dl",
+      "data_hash": "67c190e262b6dde004d840d262ddcdf9",
+      "cocok": true,
+      "n_test": 0
+    }
+  }
+}

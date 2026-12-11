@@ -1,0 +1,66 @@
+{
+  "split": "val",
+  "indeks": 0,
+  "partisipan": [
+    "P01"
+  ],
+  "bentuk_masukan": [
+    100,
+    6
+  ],
+  "label_asli_int": 5,
+  "label_asli_nama": "mengambil barang dari kotak",
+  "prediksi_int": 0,
+  "prediksi_nama": "duduk diam",
+  "probabilitas": {
+    "duduk diam": 0.2268,
+    "mengetik": 0.1472,
+    "menulis": 0.0934,
+    "berdiri": 0.1944,
+    "berjalan melintas": 0.152,
+    "mengambil barang dari kotak": 0.1862
+  },
+  "cuplikan_5_frame_pertama": [
+    [
+      8300.0,
+      -458.0,
+      198.0,
+      -68.0,
+      192.0,
+      -68.0
+    ],
+    [
+      8318.0,
+      -438.0,
+      256.0,
+      -66.0,
+      185.0,
+      -49.0
+    ],
+    [
+      8306.0,
+      -406.0,
+      234.0,
+      -57.0,
+      199.0,
+      -68.0
+    ],
+    [
+      8310.0,
+      -450.0,
+      222.0,
+      -54.0,
+      189.0,
+      -56.0
+    ],
+    [
+      8332.0,
+      -418.0,
+      158.0,
+      -67.0,
+      184.0,
+      -69.0
+    ]
+  ],
+  "data_hash": "67c190e262b6dde004d840d262ddcdf9"
+}

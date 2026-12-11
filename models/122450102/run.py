@@ -59,6 +59,7 @@ HIPER: dict = {
     "aug_scale": 0.0,
     "aug_shift": 0,
     "label_shift": 0,          # 0 = protokol tim apa adanya; >0 hanya untuk ablation A0/A1
+    "filter_kosong": False,    # True = pakai data.muat(koreksi=True) menyaring 3 kondisi 0-IMU
     "only_classes": None,      # None = semua 6 kelas; list int hanya untuk diagnostik kelas sulit
 }
 
@@ -137,31 +138,9 @@ def augmentasi_imu(
 
 
 def muat_dengan_geser_label(shift: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Pemuat khusus ablation A0/A1: pasangkan label kondisi k dengan IMU kondisi k+shift."""
-    kondisi_list = data._baca_label()
-    t_imu, fitur_imu = data._baca_imu()
-    blocks: dict[str, list[dict]] = {}
-    for k in kondisi_list:
-        blocks.setdefault(k["partisipan"], []).append(k)
-
-    X_all, y_all, pid_all = [], [], []
-    for pid, rows in blocks.items():
-        rows = sorted(rows, key=lambda r: r["no"])
-        batas = len(rows) - shift if shift > 0 else len(rows)
-        for idx in range(batas):
-            lbl = rows[idx]
-            sig = rows[idx + shift]
-            seq = data._potong_dan_resample(t_imu, fitur_imu, sig["t_mulai"], sig["t_selesai"])
-            X_all.append(seq)
-            y_all.append(data.LABEL_KE_INT[lbl["aktivitas"]])
-            pid_all.append(pid)
-
-    X_all_arr = np.stack(X_all, axis=0)
-    y_all_arr = np.array(y_all, dtype=np.int64)
-    pid_arr = np.array(pid_all)
-    m_tr = np.isin(pid_arr, data.PARTISIPAN_LATIH)
-    m_va = np.isin(pid_arr, data.PARTISIPAN_VAL)
-    return X_all_arr[m_tr], y_all_arr[m_tr], X_all_arr[m_va], y_all_arr[m_va]
+    """Pemuat khusus ablation A0/A1 menggunakan sakelar resmi src.protokol.data.muat()."""
+    Xtr, ytr, Xva, yva, _, _ = data.muat(geser_label=shift)
+    return Xtr, ytr, Xva, yva
 
 
 # ==================================================================
@@ -256,6 +235,8 @@ def latih_dan_prediksi(
     if h["label_shift"] > 0:
         Xtr, ytr, Xva, yva = muat_dengan_geser_label(int(h["label_shift"]))
         Xte = None
+    elif h.get("filter_kosong"):
+        Xtr, ytr, Xva, yva, Xte, _ = data.muat(koreksi=True)
     else:
         Xtr, ytr, Xva, yva, Xte, _ = data.muat()
 
