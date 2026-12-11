@@ -1,103 +1,101 @@
+# Catatan Model RNN (`Patch-BiLSTM`) — Muhammad Aqil Ramadhan (`123450066`)
 
-# Eksperimen RNN — Muhammad Aqil Ramadhan
+**Jalur:** `rnn` (Recurrent Neural Network)  
+**Sprint:** 1 → 2 (`sesi-20261116-142449`, `data_hash = 67c190e262b6dde004d840d262ddcdf9`)
 
-**NIM:** 123450066
+---
 
-## 1. Deskripsi Kasus
+## 1. Alasan Optimizer
 
-Pengenalan aktivitas manusia di depan meja menggunakan data sensor IMU
-(akselerometer + giroskop) dari meja pintar DSWorkbench. Data berasal dari
-sesi `sesi-20261116-142449` (Eksperimen · tim 1) dengan 8 partisipan dan
-6 kelas aktivitas. Tiap kondisi berdurasi 10 detik dengan 2 ulangan per
-aktivitas per partisipan → total 96 kondisi.
+**Dipilih:** `AdamW` (`lr = 1e-3`, `weight_decay = 1e-3`) + penjadwal `CosineAnnealingLR` (turun ke `1e-5` selama 60 epoch), *gradient clipping* (`max_norm = 1.0`), dan `CrossEntropyLoss` berbobot kelas (*inverse-frequency*).
 
-## 2. Partisipan
+- **Alasan:** `AdamW` memisahkan *weight decay* dari pembaruan gradien adaptif sehingga regularisasi parameter `Conv1d` dan gerbang LSTM tetap konsisten tanpa mengganggu skala gradien antar-layer. *Cosine annealing* membantu konvergensi halus pada dataset kecil (`72` sampel latih).
+- **Alternatif ditolak:** `SGD` (lambat konvergen dan sensitif terhadap laju belajar pada sekuens IMU) dan `Adam` standar dengan *weight decay* rendah `1e-4` (Sprint 1: cepat jenuh di `Macro-F1 ~0.06`).
 
-Delapan partisipan: P01, P02, P03, P04, P05, P06, P07, P08.
+---
 
-Urutan blok eksperimen: P03 → P06 → P05 → P04 → P08 → P02 → P07 → P01.
+## 2. Arsitektur Sprint 2 (`ModelPatchRNN`)
 
-Split per partisipan (seed 2026):
-- Latih: P03, P04, P05, P06, P07, P08 (72 sampel)
-- Validasi: P01 (12 sampel)
-- Uji: P02 (12 sampel)
+```text
+Input [N, 100, 6]
+  -> tambah magnitudo ||a||, ||g|| + turunan pertama dx/dt -> [N, 100, 14]
+  -> normalisasi Z-score (mean & std hanya dari data latih)
+  -> Patch Stem: Conv1d(14 -> 32, kernel=4, stride=4) + GELU + Dropout(0.2) -> [N, 25, 32]
+  -> BiLSTM 2 layer (hidden=32, bidirectional=True, dropout=0.2) -> [N, 25, 64]
+  -> LayerNorm(64)
+  -> Global Mean + Max Pooling -> [N, 128]
+  -> Dropout(0.2) -> Linear(128 -> 6)
+```
 
-## 3. Kelas Aktivitas
+- **Total parameter:** `44.710` (`181,28 KB` *state dict*, turun `3,07×` dari `137.222` di Sprint 1)
+- **Latensi inferensi CPU (`batch=1`):** `1,097 ms/sampel`
 
-Enam aktivitas ditampilkan melalui isyarat pada layar selama 10 detik:
+---
 
-1. Duduk diam
-2. Mengetik
-3. Menulis
-4. Berdiri
-5. Berjalan melintas
-6. Mengambil barang dari kotak
+## 3. Regularisasi
 
-Tiap kelas memiliki 2 sampel per partisipan → 12 sampel latih per kelas
-(seimbang sempurna).
+| Teknik | Nilai | Tujuan |
+|---|---|---|
+| Pengurangan kapasitas | `hidden_size = 32`, `patch = 4` | Menekan rasio parameter vs `72` sampel latih |
+| *Dropout* | `0.2` (stem, antar-layer LSTM, head) | Mencegah ketergantungan pada fitur noise |
+| *Weight decay* (`AdamW`) | `1e-3` | Mengendalikan besar bobot gerbang rekursif & proyeksi |
+| *Gradient clipping* | `max_norm = 1.0` | Menstabilkan gradien BPTT |
+| *Early stopping* | `patience = 15` (memantau `val_macro_f1`) | Menghentikan pelatihan sebelum *overfitting* |
 
-## 4. Praproses Data
+---
 
-- Sensor: IMU 6-axis (ax, ay, az, gx, gy, gz)
-- Sampling asli: ~380 Hz
-- Resample ke 10 fps × 10 detik = 100 frame per kondisi
-- Bentuk masukan model: [N, 100, 6]
-- Normalisasi z-score per fitur (mean & std dari data latih)
-- Baris rusak (log ESP32 tercampur) di-skip saat parsing
+## 4. Pencarian Hyperparameter (3 Seed, Validasi `P01`)
 
-## 5. Arsitektur Model
+| Konfigurasi Uji (`use_deriv_feat=False`, `patch` / `h` / `drop` / `lr`) | `val_acc` (rata-rata ± SD) | `val_macro_f1` (rata-rata ± SD) |
+|---|---|---|
+| `h=32, L1, patch=1, BiGRU, meanmax` | `0.250 ± 0.083` | `0.191 ± 0.085` |
+| `h=32, L2, patch=5, BiLSTM, drop=0.1, lr=1e-3` | `0.333 ± 0.000` | `0.300 ± 0.028` |
+| `h=32, L2, patch=5, BiLSTM, drop=0.2, lr=1e-3` | `0.333 ± 0.083` | `0.290 ± 0.056` |
+| `h=32, L2, patch=5, BiLSTM, drop=0.3, lr=1e-3` | `0.250 ± 0.000` | `0.197 ± 0.037` |
+| `h=32, L2, patch=10, BiLSTM, drop=0.2, lr=1e-3` | `0.278 ± 0.048` | `0.194 ± 0.073` |
+| `h=32, L2, patch=5, BiLSTM, drop=0.2, lr=5e-4` | `0.250 ± 0.000` | `0.171 ± 0.034` |
+| `h=32, L2, patch=5, BiLSTM, drop=0.2, lr=2e-3` | `0.306 ± 0.048` | `0.290 ± 0.042` |
+| **`h=32, L2, patch=4, BiLSTM, drop=0.2, lr=1e-3` (`A0`)** | **`0.389 ± 0.048`** | **`0.333 ± 0.087`** |
+| **`h=32, L2, patch=4, BiLSTM, 14 kanal (`S2-final`)`** | **`0.417 ± 0.083`** | **`0.359 ± 0.106`** |
 
-Model utama: **LSTM Bidirectional 2-layer**
+---
 
-| Parameter       | Nilai            |
-|-----------------|------------------|
-| Hidden size     | 64               |
-| Jumlah layer    | 2                |
-| Bidirectional   | True             |
-| Dropout         | 0.3              |
-| Optimizer       | Adam             |
-| Learning rate   | 0.001            |
-| Weight decay    | 1e-4             |
-| Loss            | CrossEntropyLoss (class weighted) |
-| Gradient clip   | max_norm = 1.0   |
-| Batch size      | 16               |
-| Epoch maks      | 40               |
-| Early stopping  | patience = 8     |
+## 5. Eksperimen Ablation (`models/123450066/sprint2_experimen.py`, 3 Seed)
 
-## 6. Hasil Eksperimen
+Seluruh angka mentah tersimpan di `results/123450066/experimen_sprint2.json`.
 
-### Konfigurasi utama (LSTM Bidirectional)
+| Kelompok | Varian | Params | `val_acc` (mean ± SD) | `val_macro_f1` (mean ± SD) | Durasi/run (s) |
+|---|---|---:|---|---|---:|
+| Evolusi | `S1-ref`: BiLSTM `h=64`, 6 kanal, `patch=1`, `pool=last`, `drop=0.3` | 137.222 | `0.2778 ± 0.0481` | `0.2278 ± 0.0585` | 7.89 |
+| **Akhir** | **`S2-final`: Patch-4 + BiLSTM L2 `h=32` + 14 kanal + `meanmax` + `drop=0.2`** | **44.710** | **`0.4167 ± 0.0833`** | **`0.3593 ± 0.1063`** | **3.92** |
+| Arsitektur | `A0`: 6 kanal dasar saja (tanpa magnitudo & turunan) | 43.686 | `0.3889 ± 0.0481` | `0.3333 ± 0.0868` | 6.19 |
+| Arsitektur | `A1`: Tanpa patch (`patch=1`) + BiLSTM `h=32` + 14 kanal | 38.278 | `0.2778 ± 0.0481` | `0.1866 ± 0.0547` | 12.51 |
+| Arsitektur | `A2`: `patch=5` (20 token) + BiLSTM `h=32` + 14 kanal | 45.158 | `0.2778 ± 0.1273` | `0.2015 ± 0.0769` | 22.45 |
+| Arsitektur | `A3`: `BiGRU` L2 `h=32` (`patch=4`, 14 kanal) | 34.214 | `0.3056 ± 0.0481` | `0.2854 ± 0.0376` | 22.53 |
+| Arsitektur | `A4`: BiLSTM **1-layer** (`patch=4`, 14 kanal) | 19.622 | `0.3056 ± 0.1735` | `0.2741 ± 0.1326` | 3.28 |
+| Arsitektur | `A5`: LSTM **Unidirectional** (`patch=4`, 14 kanal) | 19.174 | `0.3333 ± 0.0000` | `0.2854 ± 0.0211` | 4.19 |
+| Arsitektur | `A6`: `pool=last` (ganti `meanmax`, `patch=4`, 14 kanal) | 44.326 | `0.3056 ± 0.0962` | `0.2529 ± 0.1070` | 3.41 |
+| Reg & Aug | `R0`: Tanpa dropout (`dropout=0.0`) | 44.710 | `0.3889 ± 0.0481` | `0.3733 ± 0.0422` | 3.89 |
+| Reg & Aug | `C1`: Augmentasi jitter + scaling (`aug_std=0.05`) | 44.710 | `0.4167 ± 0.0833` | `0.3746 ± 0.0766` | 4.25 |
+| Protokol | `K1`: Sakelar `geser_label=2` (`60` latih / `10` val) | 44.710 | `0.3333 ± 0.0577` | `0.1840 ± 0.0301` | 2.66 |
+| Protokol | `K2`: Sakelar `koreksi=True` (buang 3 kondisi `0`-IMU → `69/12`) | 44.710 | `0.3889 ± 0.1273` | `0.3569 ± 0.1267` | 3.69 |
 
-| seed | val_acc  | val_macro_f1 | durasi (s) |
-|------|----------|--------------|------------|
-| 1    | 0.166667 | 0.055556     | 6.7        |
-| 2    | 0.166667 | 0.051282     | ~7         |
-| 3    | 0.166667 | 0.083333     | ~7         |
-| **rata-rata** | **0.166667** | **0.0634 ± 0.0163** | **~7** |
+### Ringkasan Temuan Ablation & Diagnostik Kelas Sulit (`P01`)
+1. **Temporal Patch (`patch=4`) + `meanmax` pooling paling krusial:** tanpa patch (`A1`), `val_macro_f1` turun dari `0.3593` menjadi `0.1866`; memakai `pool=last` (`A6`) turun ke `0.2529` karena arah *backward* pada `t=-1` hanya melihat satu frame akhir.
+2. **Fitur 14 kanal membuka pemisahan kelas statis (`menulis` & `berdiri`):** dengan 6 kanal dasar (`A0`), kelas `menulis` dan `berdiri` memiliki F1 rata-rata `0.0000` di `P01`, sedangkan penambahan magnitudo & turunan pertama (`S2-final`) menaikkan F1 per kelas menjadi `mengetik=0.5556`, `berjalan melintas=0.4111`, `duduk diam=0.3889`, `menulis=0.3889`, `mengambil barang dari kotak=0.2778`, dan `berdiri=0.1333`. Kelas tersulit adalah **`berdiri`** yang sering tertukar dengan `berjalan melintas` (3/6 kasus across 3 seeds).
+3. **Sakelar protokol `K1` & `K2`:** `geser_label=2` menjatuhkan F1 ke `0.1840`, mengonfirmasi `imu.csv` sudah selaras tanpa geser `+2`. `koreksi=True` (`0.3569`) setara dengan data baku (`0.3593`) dalam batas varians 12 sampel.
 
-### Baseline (MLP, seed 2026)
+---
 
-| val_acc  | val_macro_f1 |
-|----------|--------------|
-| 0.166667 | 0.047619     |
+## 6. Hasil 3 Seed Resmi Konfigurasi Akhir (`models/123450066/run.py`)
 
-### Analisis
+`data_hash = 67c190e262b6dde004d840d262ddcdf9`, `n_val = 12` (`P01`), `n_test = 0` (`--final` belum dijalankan).
 
-Performa model saat ini setara dengan tebakan acak (1/6 ≈ 16.67%).
-Hal ini kemungkinan disebabkan oleh:
-
-1. **Dataset sangat kecil**: hanya 72 sampel latih, 12 validasi
-2. **Variabilitas antar partisipan tinggi**: sinyal IMU tiap orang berbeda
-   signifikan, model sulit generalisasi ke partisipan baru (P01)
-3. **Fitur IMU mentah kurang diskriminatif**: mean per kelas hampir identik
-   (terutama kelas mengetik, menulis, berjalan yang serupa)
-4. **Model terlalu kompleks** untuk data sebanyak ini (LSTM 2-layer bidirectional
-   dengan hidden=64 memiliki >100K parameter vs 72 sampel)
-
-## 7. Pekerjaan Selanjutnya
-
-1. Ekstraksi fitur statistik (mean, std, FFT) dari jendela waktu
-2. Eksplorasi model lebih sederhana (1-layer, unidirectional, hidden lebih kecil)
-3. Augmentasi data (jitter, scaling, time warping)
-4. Pertimbangkan menggunakan data pose dari webcam (rekaman web 2 s)
-5. Cross-validation leave-one-participant-out untuk evaluasi lebih robust
+| Konfigurasi | seed | `val_acc` | `val_macro_f1` | durasi (s) |
+|---|---:|---:|---:|---:|
+| Patch-BiLSTM 14 kanal (Sprint 2) | 1 | 0.416667 | 0.344444 | ~4–7 |
+| Patch-BiLSTM 14 kanal (Sprint 2) | 2 | 0.500000 | 0.472222 | ~4–7 |
+| Patch-BiLSTM 14 kanal (Sprint 2) | 3 | 0.333333 | 0.261111 | 6.8 |
+| **Rata-rata ± SD (Sprint 2)** | **1–3** | **0.4167 ± 0.0833** | **0.3593 ± 0.1063** | **3.92 (`experimen`) / 6.8 (CLI)** |
+| BiLSTM 2-layer `h=64` (Sprint 1 lama) | 1–3 | `0.1667 ± 0.0000` | `0.0634 ± 0.0163` | ~6.8 |
+| Baseline Starter (MLP) | 2026 | `0.166667` | `0.047619` | 2.0 |
