@@ -4,6 +4,12 @@ NIM  : 123450026
 Peran: Analis Utama & Jalur TL
 Jalur: tl
 
+Konfigurasi akhir Sprint 2 (terpilih dari ablation models/123450026/sprint2_experimen.py):
+- Backbone: MobileNetV2 pralatih ImageNet (unfreeze 2 blok akhir)
+- Masukan : Sekuens IMU [N, 100, 6] -> pseudo-citra 3-channel [N, 3, 96, 96]
+- Augmentasi latih: Gaussian jitter (sigma=0.05) + time shift (+/-5 frame) + SpecAugment ringan
+- Regularisasi: Dropout(0.5 / 0.3) + AdamW (lr=5e-4, weight_decay=1e-2) + class weights
+
     python models/123450026/run.py --seed 1 --simulasi   # uji pipeline pada data simulasi
     python models/123450026/run.py --seed 1              # latih pada data primer meja
     python models/123450026/run.py --seed 2
@@ -37,7 +43,7 @@ UKURAN_CITRA = 96
 
 
 # ==================================================================
-# Utilitas
+# Utilitas & Augmentasi
 # ==================================================================
 
 def atur_seed(seed: int) -> None:
@@ -73,42 +79,52 @@ def normalisasi(
     return X_train, X_val, X_test
 
 
-def imu_ke_pseudo_citra(X: np.ndarray, ukuran: int = UKURAN_CITRA) -> torch.Tensor:
-    """Konversi sekuens IMU [N, T, 6] menjadi pseudo-image 3-channel [N, 3, H, W].
+def augmentasi_imu(X: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """Augmentasi ringan: Gaussian jitter (sigma=0.05) + time shift (+/-5 frame)."""
+    X_aug = X.copy()
+    X_aug += rng.normal(0.0, 0.05, size=X_aug.shape).astype(np.float32)
+    for i in range(len(X_aug)):
+        shift = int(rng.integers(-5, 6))
+        if shift != 0:
+            X_aug[i] = np.roll(X_aug[i], shift=shift, axis=0)
+    return X_aug
 
-    - Channel 0: Spektrogram STFT magnitudo akselerometer (ax, ay, az)
-    - Channel 1: Spektrogram STFT magnitudo giroskop (gx, gy, gz)
-    - Channel 2: Peta sinyal 2D (6 sumbu IMU + turunan pertama dx/dt)
-    Kemudian di-resize ke (ukuran, ukuran) dan dinormalisasi dengan statistik ImageNet.
-    """
-    xt = torch.tensor(X, dtype=torch.float32)  # [N, T, 6]
-    acc_mag = torch.linalg.norm(xt[:, :, :3], dim=-1)  # [N, T]
-    gyr_mag = torch.linalg.norm(xt[:, :, 3:6], dim=-1)  # [N, T]
+
+def spec_augment(img: torch.Tensor, rng: np.random.Generator) -> torch.Tensor:
+    """Masking ringan acak pada area kecil pseudo-citra spektrogram."""
+    out = img.clone()
+    _, _, H, W = out.shape
+    for i in range(len(out)):
+        h0 = int(rng.integers(0, max(1, H - 12)))
+        w0 = int(rng.integers(0, max(1, W - 12)))
+        out[i, :2, h0 : h0 + 10, :] = 0.0
+        out[i, :2, :, w0 : w0 + 10] = 0.0
+    return out
+
+
+def imu_ke_pseudo_citra(X: np.ndarray, ukuran: int = UKURAN_CITRA) -> torch.Tensor:
+    """Konversi sekuens IMU [N, T, 6] menjadi pseudo-image 3-channel [N, 3, H, W]."""
+    xt = torch.tensor(X, dtype=torch.float32)
+    acc_mag = torch.linalg.norm(xt[:, :, :3], dim=-1)
+    gyr_mag = torch.linalg.norm(xt[:, :, 3:6], dim=-1)
 
     hann = torch.hann_window(16)
-    spec_acc = torch.stft(
-        acc_mag, n_fft=16, hop_length=4, win_length=16, window=hann, return_complex=True
-    ).abs()  # [N, freq, frames]
-    spec_gyr = torch.stft(
-        gyr_mag, n_fft=16, hop_length=4, win_length=16, window=hann, return_complex=True
-    ).abs()
+    spec_acc = torch.log1p(
+        torch.stft(acc_mag, n_fft=16, hop_length=4, win_length=16, window=hann, return_complex=True).abs()
+    )
+    spec_gyr = torch.log1p(
+        torch.stft(gyr_mag, n_fft=16, hop_length=4, win_length=16, window=hann, return_complex=True).abs()
+    )
 
-    spec_acc = torch.log1p(spec_acc)
-    spec_gyr = torch.log1p(spec_gyr)
-
-    # Turunan pertama sinyal IMU sebagai informasi kecepatan perubahan
     diff = torch.zeros_like(xt)
     diff[:, 1:, :] = xt[:, 1:, :] - xt[:, :-1, :]
-    peta_sinyal = torch.cat([xt, diff], dim=-1).transpose(1, 2)  # [N, 12, T]
+    peta_sinyal = torch.cat([xt, diff], dim=-1).transpose(1, 2)
 
     ch0 = F.interpolate(spec_acc.unsqueeze(1), size=(ukuran, ukuran), mode="bilinear", align_corners=False)
     ch1 = F.interpolate(spec_gyr.unsqueeze(1), size=(ukuran, ukuran), mode="bilinear", align_corners=False)
     ch2 = F.interpolate(peta_sinyal.unsqueeze(1), size=(ukuran, ukuran), mode="bilinear", align_corners=False)
 
-    img = torch.cat([ch0, ch1, ch2], dim=1)  # [N, 3, ukuran, ukuran]
-
-    # Penskalaan stabil ke [0, 1] via sigmoid lalu normalisasi ImageNet
-    img = torch.sigmoid(img)
+    img = torch.sigmoid(torch.cat([ch0, ch1, ch2], dim=1))
     mean = torch.tensor([0.485, 0.456, 0.406], dtype=torch.float32).view(1, 3, 1, 1)
     std = torch.tensor([0.229, 0.224, 0.225], dtype=torch.float32).view(1, 3, 1, 1)
     return (img - mean) / std
@@ -122,8 +138,7 @@ def hitung_macro_f1(y_true: np.ndarray, y_pred: np.ndarray) -> float:
         fn = int(np.sum((y_true == kelas) & (y_pred != kelas)))
         pr = tp / (tp + fp) if tp + fp else 0.0
         rc = tp / (tp + fn) if tp + fn else 0.0
-        f1 = 2 * pr * rc / (pr + rc) if pr + rc else 0.0
-        skor.append(f1)
+        skor.append(2 * pr * rc / (pr + rc) if pr + rc else 0.0)
     return float(np.mean(skor))
 
 
@@ -138,7 +153,6 @@ class ModelTL(nn.Module):
         super().__init__()
         backbone = mobilenet_v2(weights=MobileNet_V2_Weights.DEFAULT)
 
-        # Bekukan seluruh layer konvolusi awal; buka blok terakhir saja (fine-tuning ringan)
         for param in backbone.features.parameters():
             param.requires_grad = False
         if unfreeze_blok > 0:
@@ -148,7 +162,7 @@ class ModelTL(nn.Module):
 
         self.features = backbone.features
         self.pool = nn.AdaptiveAvgPool2d((1, 1))
-        in_features = backbone.last_channel  # 1280
+        in_features = backbone.last_channel
         self.classifier = nn.Sequential(
             nn.Dropout(dropout),
             nn.Linear(in_features, 128),
@@ -180,20 +194,33 @@ def latih_dan_prediksi(
     lr: float = 5e-4,
     weight_decay: float = 1e-2,
     patience: int = 8,
+    pakai_aug: bool = True,
 ) -> tuple[np.ndarray, np.ndarray | None]:
     atur_seed(seed)
+    rng = np.random.default_rng(seed)
 
     X_train_n, X_val_n, X_test_n = normalisasi(X_train, X_val, X_test)
-    img_train = imu_ke_pseudo_citra(X_train_n)
+    if pakai_aug:
+        X_aug = augmentasi_imu(X_train_n, rng)
+        X_tr_use = np.concatenate([X_train_n, X_aug], axis=0)
+        y_tr_use = np.concatenate([y_train, y_train], axis=0)
+    else:
+        X_tr_use = X_train_n
+        y_tr_use = y_train
+
+    img_train = imu_ke_pseudo_citra(X_tr_use)
+    if pakai_aug:
+        n_orig = len(X_train_n)
+        img_train[n_orig:] = spec_augment(img_train[n_orig:], rng)
     img_val = imu_ke_pseudo_citra(X_val_n)
     img_test = imu_ke_pseudo_citra(X_test_n) if (final and X_test_n is not None) else None
 
-    y_tr_t = torch.tensor(y_train, dtype=torch.long)
+    y_tr_t = torch.tensor(y_tr_use, dtype=torch.long)
     n_kelas = int(max(y_train.max(), y_val.max())) + 1
 
-    counts = np.bincount(y_train, minlength=n_kelas).astype(np.float32)
+    counts = np.bincount(y_tr_use, minlength=n_kelas).astype(np.float32)
     counts = np.where(counts == 0, 1.0, counts)
-    bobot = (len(y_train) / (n_kelas * counts))
+    bobot = len(y_tr_use) / (n_kelas * counts)
     criterion = nn.CrossEntropyLoss(weight=torch.tensor(bobot, dtype=torch.float32))
 
     model = ModelTL(n_kelas=n_kelas, unfreeze_blok=2, dropout=0.5).to(DEVICE)
@@ -239,7 +266,7 @@ def latih_dan_prediksi(
 
         if ep == 1 or ep % 5 == 0 or no_improve >= patience:
             print(
-                f"  Epoch {ep:02d}/{epochs} | loss={total_loss / len(y_train):.4f} "
+                f"  Epoch {ep:02d}/{epochs} | loss={total_loss / len(y_tr_use):.4f} "
                 f"| val_acc={acc_val:.4f} | val_macro_f1={f1_val:.4f}"
             )
         if no_improve >= patience:
@@ -263,7 +290,7 @@ def latih_dan_prediksi(
 # ==================================================================
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Jalur TL (MobileNetV2) untuk aktivitas meja")
+    ap = argparse.ArgumentParser(description="Jalur TL (MobileNetV2 + Augmentasi) untuk aktivitas meja")
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--final", action="store_true", help="sprint terakhir: evaluasi data uji sekali")
     ap.add_argument("--perangkat", default="cpu laptop")
@@ -310,7 +337,7 @@ def main() -> None:
     Xva = persiapkan_fitur(Xva, "X_val")
     Xte = persiapkan_fitur(Xte, "X_test") if Xte is not None else None
 
-    print(f"Melatih Transfer Learning (MobileNetV2) seed={a.seed}...")
+    print(f"Melatih Transfer Learning (MobileNetV2 + Augmentasi) seed={a.seed}...")
     pred_val, pred_test = latih_dan_prediksi(
         Xtr, np.asarray(ytr, dtype=np.int64),
         Xva, np.asarray(yva, dtype=np.int64),

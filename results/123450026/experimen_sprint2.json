@@ -1,0 +1,478 @@
+{
+  "A0_baku_geser0": {
+    "varian": "A0_baku_geser0",
+    "seed": 1,
+    "n_train": 72,
+    "n_val": 12,
+    "val_acc": 0.25,
+    "val_macro_f1": 0.219444,
+    "best_epoch": 7,
+    "durasi_detik": 8.98,
+    "f1_per_kelas": {
+      "duduk diam": 0.25,
+      "mengetik": 0.0,
+      "menulis": 0.0,
+      "berdiri": 0.4,
+      "berjalan melintas": 0.6667,
+      "mengambil barang dari kotak": 0.0
+    },
+    "confusion_matrix": [
+      [
+        1,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "A1_geser2": {
+    "varian": "A1_geser2",
+    "seed": 1,
+    "n_train": 60,
+    "n_val": 10,
+    "val_acc": 0.5,
+    "val_macro_f1": 0.333333,
+    "best_epoch": 1,
+    "durasi_detik": 4.16,
+    "f1_per_kelas": {
+      "duduk diam": 0.0,
+      "mengetik": 0.6667,
+      "menulis": 0.0,
+      "berdiri": 0.0,
+      "berjalan melintas": 0.6667,
+      "mengambil barang dari kotak": 0.6667
+    },
+    "confusion_matrix": [
+      [
+        0,
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        2,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ]
+    ]
+  },
+  "A2_filter_0imu": {
+    "varian": "A2_filter_0imu",
+    "seed": 1,
+    "n_train": 69,
+    "n_val": 12,
+    "val_acc": 0.25,
+    "val_macro_f1": 0.169841,
+    "best_epoch": 7,
+    "durasi_detik": 7.35,
+    "f1_per_kelas": {
+      "duduk diam": 0.4,
+      "mengetik": 0.0,
+      "menulis": 0.0,
+      "berdiri": 0.2857,
+      "berjalan melintas": 0.0,
+      "mengambil barang dari kotak": 0.3333
+    },
+    "confusion_matrix": [
+      [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        2
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        1
+      ]
+    ]
+  },
+  "C0_96_noaug_unfreeze2": {
+    "varian": "A0_baku_geser0",
+    "seed": 1,
+    "n_train": 72,
+    "n_val": 12,
+    "val_acc": 0.25,
+    "val_macro_f1": 0.219444,
+    "best_epoch": 7,
+    "durasi_detik": 8.98,
+    "f1_per_kelas": {
+      "duduk diam": 0.25,
+      "mengetik": 0.0,
+      "menulis": 0.0,
+      "berdiri": 0.4,
+      "berjalan melintas": 0.6667,
+      "mengambil barang dari kotak": 0.0
+    },
+    "confusion_matrix": [
+      [
+        1,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "C1_96_aug_unfreeze2": {
+    "varian": "C1_96_aug_unfreeze2",
+    "seed": 1,
+    "n_train": 72,
+    "n_val": 12,
+    "val_acc": 0.333333,
+    "val_macro_f1": 0.311111,
+    "best_epoch": 1,
+    "durasi_detik": 8.1,
+    "f1_per_kelas": {
+      "duduk diam": 0.2,
+      "mengetik": 1.0,
+      "menulis": 0.0,
+      "berdiri": 0.0,
+      "berjalan melintas": 0.0,
+      "mengambil barang dari kotak": 0.6667
+    },
+    "confusion_matrix": [
+      [
+        1,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    ]
+  },
+  "C2_128_aug_unfreeze2": {
+    "varian": "C2_128_aug_unfreeze2",
+    "seed": 1,
+    "n_train": 72,
+    "n_val": 12,
+    "val_acc": 0.166667,
+    "val_macro_f1": 0.166667,
+    "best_epoch": 6,
+    "durasi_detik": 37.68,
+    "f1_per_kelas": {
+      "duduk diam": 0.0,
+      "mengetik": 0.5,
+      "menulis": 0.0,
+      "berdiri": 0.5,
+      "berjalan melintas": 0.0,
+      "mengambil barang dari kotak": 0.0
+    },
+    "confusion_matrix": [
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "C3_96_noaug_freeze_all": {
+    "varian": "C3_96_noaug_freeze_all",
+    "seed": 1,
+    "n_train": 72,
+    "n_val": 12,
+    "val_acc": 0.166667,
+    "val_macro_f1": 0.152778,
+    "best_epoch": 6,
+    "durasi_detik": 7.81,
+    "f1_per_kelas": {
+      "duduk diam": 0.25,
+      "mengetik": 0.6667,
+      "menulis": 0.0,
+      "berdiri": 0.0,
+      "berjalan melintas": 0.0,
+      "mengambil barang dari kotak": 0.0
+    },
+    "confusion_matrix": [
+      [
+        1,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        0,
+        1
+      ],
+      [
+        1,
+        0,
+        1,
+        0,
+        0,
+        0
+      ]
+    ]
+  }
+}
