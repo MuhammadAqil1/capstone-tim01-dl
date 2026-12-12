@@ -1,8 +1,10 @@
-# Hasil komparasi (dibangkitkan run_all.py)
+# Hasil komparasi historis sebelum PR #12
+
+[Hasil reproduksi termasuk AE](reproduksi-29.md)
 
 | NIM | Model | seed | val_acc | val_macro_f1 | test_acc | durasi (s) | perangkat |
 |---|---|---|---|---|---|---|---|
-| baseline | mlp dosen | 2026 | 0.1667 | 0.0476 | — | 2 | cpu laptop |
+| baseline | regresi logistik | 2026 | 0.1667 | 0.0476 | — | 2 | cpu laptop |
 | 122450102 | cnn | 1 | 0.2500 | 0.2278 | nan | 16 | cpu laptop |
 | 122450102 | cnn | 2 | 0.4167 | 0.3452 | nan | 8 | cpu laptop |
 | 122450102 | cnn | 3 | 0.4167 | 0.3754 | nan | 7 | cpu laptop |

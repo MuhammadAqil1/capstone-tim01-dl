@@ -12,13 +12,26 @@ satu keluarga model di folder `models/<nim>/` dengan protokol dan `data_hash` ya
 
 ---
 
+## Draf Portofolio Sains Data ITERA
+
+Bisakah sensor gerak meja membedakan aktivitas menulis dan mengetik? Dari 96 rekaman delapan partisipan, tim membandingkan lima keluarga model deep learning dengan Random Forest dan regresi logistik. Transformer Encoder meraih F1-makro validasi tertinggi, tetapi masih keliru mengenali gerakan tangan. Validasi hanya mencakup satu orang sehingga kinerja pada pengguna baru belum dapat disimpulkan.
+
+| Anggota | NIM | Kontribusi Sprint 2 |
+|---|---|---|
+| Daris Samudra | 122450102 | CNN, protokol dan pengujian |
+| Rafi Diva Efangga | 123450001 | Transformer Encoder dan integrasi repository #29 |
+| Zahra Putri Salsabilla | 123450026 | MobileNetV2, Random Forest dan implementasi AE |
+| Muhammad Aqil Ramadhan | 123450066 | Patch-BiLSTM, ekspor B-min dan inferensi |
+
+[Laporan tim](reports/tim.md) · [Audit dan reproduksi #29](reports/integrasi-sprint-2.md) · [Portal ITERA](https://sd.itera.ac.id/portofolio/)
+
 ## Struktur Repositori
 
 ```text
 src/common/        milik starter — jangan diubah (evaluate, split, manifest, baseline)
 src/protokol/      protokol tim (data.py, PROTOKOL.md) — kompatibel data_hash baku + sakelar uji Sprint 2
 data/              dataset kasus tim (tidak di-commit; lihat data/MANIFEST.json)
-models/<nim>/      kode model & catatan tiap anggota (123450066, 122450102, 123450001, 123450026, non-dl)
+models/<nim>/      kode model & catatan tiap anggota (123450066, 122450102, 123450001, 123450026, ae, non-dl)
 results/<nim>/     hasil evaluasi resmi metrics.json, pred_val.npy, experimen_sprint2.json
 results/bmin/      artefak ekspor inferensi B-min (.torchscript, norm_stats.json, benchmark & contoh val)
 reports/           tim.md (laporan tim 6 bagian), mutu-data.md, individu/<nim>.md
@@ -42,7 +55,7 @@ Untuk tujuan purwarupa *"pencatat aktivitas ruang kerja"* yang memprediksi satu 
 | `cnn` (DilatedMS + GAP/GMP) | `122450102` | 34.030 | `0.3161 ± 0.0780` | `0.3611 ± 0.0962` | `167,79 KB` | `1,386 ms` |
 
 1. **Metrik utama (`val_macro_f1`):** `trf` mencapai F1-makro tertinggi (`0.4892 ± 0.1140`), unggul `+0.130` atas `rnn` (`0.3593`) dan `+0.173` atas `cnn` (`0.3161`), serta jauh melampaui pembanding non-DL Random Forest (`0.0937`) dan baseline (`0.0476`).
-2. **Latensi CPU:** Rata-rata `9,736 ms` per klip (`1,0–1,6 ms` setelah *warm-up* TorchScript) — ribuan kali lebih cepat dari jendela pembaruan aktivitas meja (`2–10 s`).
+2. **Latensi CPU:** Rata-rata `9,736 ms` per klip (`1,0–1,6 ms` setelah *warm-up* TorchScript) — jauh di bawah jendela pembaruan aktivitas meja (`2–10 s`).
 3. **Ukuran berkas:** `371,28 KB` (`results/bmin/model_trf_s2.torchscript`) + `0,5 KB` (`results/bmin/norm_stats.json`). Meskipun ~2× lebih besar dari `cnn` (`167,79 KB`) dan `rnn` (`195,68 KB`), ukuran `< 0,4 MB` tetap sangat ringan untuk laptop meja. *(Ekspor menggunakan TorchScript `.torchscript` karena paket `onnx`/`onnxruntime` belum terpasang di lingkungan dan ekstensi `*.pt` dikecualikan `.gitignore`.)*
 
 ### Artefak & Cara Menjalankan Inferensi
@@ -73,11 +86,19 @@ Dijalankan dengan `python inferensi.py --indeks 0 1 2 4 5` pada 5 kelas berbeda 
 ## Reproduksi & Pengujian
 
 ```bash
-pip install -r requirements.txt
-python -m src.common.baseline --seed 2026
-python models/<nim>/run.py --seed 1
-python models/<nim>/run.py --seed 2
-python models/<nim>/run.py --seed 3
+python -m venv .venv
+source .venv/Scripts/activate  # Windows, Git Bash
+python -m pip install -r requirements.txt
+python -m pytest -q
+```
+
+Gunakan klon terpisah untuk pelatihan karena skrip memperbarui metrik dan prediksi di `results/` pada setiap seed. Minta akses data kepada tim dan tempatkan `imu.csv` serta `label.csv` asli di `data/sesi-20261116-142449/`. Tanpa CSV, pytest melewati tes berbasis data. MobileNetV2 memerlukan internet saat bobot ImageNet belum tersimpan di cache.
+
+```bash
+export PYTHONUTF8=1 OMP_NUM_THREADS=1
+python -m pytest -q
+python run_all.py --seeds 1 2 3
+python inferensi.py --indeks 0 1 2 4 5
 python -m pytest -q
 ```
 

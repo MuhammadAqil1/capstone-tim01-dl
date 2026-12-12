@@ -53,6 +53,7 @@ Seluruh evaluasi pada validasi `P01` (`n_val = 12`, `n_test = 0`, `data_hash = 6
 | Model / Jalur | NIM / Folder | Params | `val_acc` (3 seed ± sb) | `val_macro_f1` (3 seed ± sb) | Durasi/run (s) | Ukuran Ekspor | Latensi CPU (1 sampel) |
 |---|---|---:|---|---|---:|---:|---:|
 | Baseline starter (Logistik) | `baseline` | — | `0.1667` *(seed 2026)* | `0.0476` | 2.0 | — | — |
+| Conv1dAE | `ae` (123450026) | 75.564 | `0.2222 ± 0.0481` | `0.1535 ± 0.0227` | — | — | — |
 | Non-DL (RF `N0`, 36 fitur) | `non-dl` | — | `0.1389 ± 0.0481` *(run_all)* | `0.0884 ± 0.0357` *(laporan 123450026: 0.0937 ± 0.0849)* | ~3.7 | — | — |
 | **TL (`MobileNetV2` + Aug `C1`)** | `123450026` | ~2,39 M | `0.2500 ± 0.0833` | `0.2040 ± 0.0928` | ~18.0 | — | — |
 | **CNN (`Multi-Scale Dilated` + GAP/GMP)** | `122450102` | `34.030` | `0.3611 ± 0.0962` | `0.3161 ± 0.0780` | ~10.3 | `167,79 KB` | `1,386 ms` |
@@ -133,4 +134,4 @@ Ringkasan kesalahan per model pada `P01`:
 | Rafi Diva Efangga | `123450001` | `trf` (Transformer) | Temporal patch (`1/5/10`), fitur turunan `14` kanal, augmentasi jitter+scale, CLS vs mean pooling, PE, dropout | `reports/individu/123450001.md`, `models/123450001/catatan.md` |
 | Zahra Putri Salsabilla | `123450026` | `tl` (MobileNetV2) + `non-dl` (RF) | TL: koreksi `+2`, filter `0`-IMU, resolusi `96/128`, augmentasi, unfreeze; Non-DL: `N0` vs `N1` gerak, bobot kelas, RF vs SVM | `reports/individu/123450026.md`, `models/123450026/catatan.md`, `models/non-dl/catatan.md` |
 
-Seluruh jalur (`cnn`, `rnn`, `trf`, `tl`, `non-dl`, `baseline`) tersedia, ter-merge di `main`, dan memiliki `data_hash` identik (`67c190e262b6dde004d840d262ddcdf9`). Jalur `ae` tidak dipakai karena tim beranggotakan 4 orang (digantikan pembanding `non-dl`).
+Seluruh jalur (`cnn`, `rnn`, `trf`, `tl`, `non-dl`, `baseline`) tersedia, ter-merge di `main`, dan memiliki `data_hash` identik (`67c190e262b6dde004d840d262ddcdf9`). Jalur `ae` ditambahkan lewat PR #12 oleh Zahra Putri Salsabilla dengan hash yang sama. Angka AE berasal dari [catatan AE](../sprint/sprint-2/ae.md). Lihat [integrasi #29](integrasi-sprint-2.md) oleh Rafi Diva Efangga (123450001) untuk hasil pelatihan ulang seluruh jalur.
